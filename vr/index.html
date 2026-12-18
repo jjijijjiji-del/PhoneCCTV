@@ -466,7 +466,8 @@ renderer.xr.setReferenceSpaceType('local');
 $('run').prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color().setRGB(0.5, 0.5, 0.5, THREE.SRGBColorSpace);   // 예전 프로그램처럼 시야 전체를 같은 회색(128)으로
+// 시야 전체 회색은 아래 bgMesh(머리를 감싸는 공)로 칠함.
+// scene.background는 헤드셋 안에서 색 변환이 달라져 창 밖이 거의 검게(55/255) 보였음 → 쓰지 않음
 const camera = new THREE.PerspectiveCamera(60, 1, 0.05, 10);
 scene.add(camera);
 
@@ -509,6 +510,20 @@ const stimMat = new THREE.ShaderMaterial({
     }`
 });
 stimMat.toneMapped = false;
+// 창 밖 회색: 창과 같은 계산(같은 uGray, 피드백 색은 창 가장자리와 같은 세기)이라 창 테두리가 안 보임
+const bgMat = new THREE.ShaderMaterial({
+  uniforms,
+  vertexShader: `void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+  fragmentShader: `
+    precision highp float;
+    uniform float uGray,uFbA; uniform vec3 uFbCol;
+    void main(){ gl_FragColor = vec4(mix(vec3(uGray), uFbCol, uFbA*0.55), 1.0); }`,
+  side: THREE.BackSide, depthWrite: false
+});
+bgMat.toneMapped = false;
+const bgMesh = new THREE.Mesh(new THREE.SphereGeometry(5, 32, 16), bgMat);
+bgMesh.renderOrder = -1; bgMesh.frustumCulled = false;
+camera.add(bgMesh);
 const plane = new THREE.PlaneGeometry(1, 1);
 const stimMesh = new THREE.Mesh(plane, stimMat);
 stimMesh.position.z = -D;
