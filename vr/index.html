@@ -1,1 +1,1267 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>주변시 경계 훈련</title>
+<style>
+:root{--fg:#ececee;--muted:#9a9aa2;--acc:#7fb38a;--line:#333338}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#121214;color:var(--fg);font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
+#setup{max-width:560px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 16px 48px}
+h1{font-size:20px;margin:4px 0}
+.sub{color:var(--muted);font-size:13px;margin:0 0 16px;line-height:1.5}
+fieldset{border:1px solid var(--line);border-radius:12px;margin:0 0 14px;padding:6px 12px 10px}
+legend{color:var(--muted);font-size:12px;padding:0 6px}
+label.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;font-size:14px}
+label.row input[type=number],label.row select{width:120px;background:#1e1e22;color:var(--fg);border:1px solid #44444a;border-radius:8px;padding:7px;font-size:16px}
+label.row input[type=checkbox]{width:22px;height:22px}
+.hint{color:var(--muted);font-size:12px;margin:2px 0 4px;line-height:1.5}
+.warn{color:#e0b27a;font-size:12px;line-height:1.5}
+.btns{display:flex;gap:10px;margin:8px 0 4px}
+#today{background:#18241b;border:1px solid #2f4a36;border-radius:14px;padding:12px;margin:10px 0 14px}
+.tdHead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.tdHead b{font-size:18px}.tdHead span{font-size:13px;color:var(--muted)}
+.tdRow{display:grid;grid-template-columns:44px 1fr auto;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.tdBar{height:12px;border-radius:6px;background:#2a2f2b;overflow:hidden}
+.tdBar i{display:block;height:100%;background:#5fd38a;border-radius:6px}
+.tdRow .r{color:var(--muted);font-size:13px;min-width:70px;text-align:right}
+.primary.big{width:100%;padding:16px;font-size:19px;border-radius:12px;margin-top:6px}
+button{font:inherit;border:0;border-radius:12px;padding:13px 14px;cursor:pointer}
+.primary{background:var(--acc);color:#10200f;font-weight:600;flex:1}
+.secondary{background:#36363c;color:var(--fg);flex:1}
+.small{padding:9px 10px;font-size:13px}
+#xrMsg{font-size:12px;color:#e0b27a;min-height:16px;line-height:1.5}
+#mapBox{position:relative;width:100%;max-width:340px;margin:6px auto 0;aspect-ratio:1}
+#mapSvg{width:100%;height:100%;display:block;touch-action:manipulation}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;font-size:12px;color:var(--muted);margin:6px 0}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+#selInfo{font-size:13px;margin:6px 0 2px}
+#history{font-size:13px;color:var(--muted)}
+.recLeg i{display:inline-block;width:11px;height:11px;border-radius:2px;border:1px solid #888;margin-right:4px;vertical-align:-1px}
+.recLeg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;margin:6px 0}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px}
+.badge{flex:1 1 140px;background:#1c2a20;border-radius:12px;padding:10px 12px}
+.badge b{display:block;font-size:24px;color:#5fd38a;line-height:1.2}
+.badge span{font-size:12px;color:var(--muted)}
+.badge.none{background:#202024}.badge.none b{color:#aaa}
+.cmpHead{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted);margin-bottom:4px}
+.cmpHead select{background:#1e1e22;color:var(--fg);border:1px solid #44444a;border-radius:8px;padding:5px;font-size:14px;max-width:55%}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hmap{background:#fff;border-radius:10px;aspect-ratio:1;padding:2px}
+.hmap svg{width:100%;height:100%;display:block}
+.card{background:#1a1a1e;border-radius:12px;padding:10px 12px;margin:8px 0;display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}
+.card .t{font-size:13px;color:var(--muted)}
+.card .big{font-size:22px;font-weight:600}
+.card .big .up{color:#5fd38a}.card .big .flat{color:#ccc}
+.card .sub{font-size:13px;color:var(--muted)}
+.card svg{grid-row:1/4;grid-column:2;width:110px;height:44px}
+.tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:6px;background:#244d33;color:#bff0cf;margin-left:4px;vertical-align:2px}
+#recLog{font-size:13px;margin-top:6px}
+#recLog div{padding:5px 0;border-bottom:1px solid #26262a}
+#recLog .d{color:var(--muted);display:inline-block;width:44px}
+#history table{width:100%;border-collapse:collapse}
+#history td,#history th{padding:5px 2px;text-align:left;border-bottom:1px solid #26262a;font-weight:normal;white-space:nowrap}
+#run{position:fixed;inset:0;display:none;background:#808080;touch-action:manipulation}
+#run canvas{display:block}
+#controls{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 12px calc(14px + env(safe-area-inset-bottom))}
+#controls button{padding:18px 8px;font-size:18px;background:rgba(58,58,62,.9);color:#ddd}
+#controls button.g{padding:12px 8px;font-size:14px;background:rgba(44,44,48,.9);color:#aaa}
+#stop{position:fixed;top:calc(10px + env(safe-area-inset-top));right:10px;background:rgba(58,58,62,.75);color:#ccc;padding:8px 12px;font-size:13px}
+</style>
+<script type="importmap">
+{"imports":{"three":"./three.module.js"}}
+</script>
+</head>
+<body>
 
+<div id="setup">
+  <h1>주변시 경계 훈련</h1>
+  <div id="today">
+    <div class="tdHead"><b>오늘 훈련</b><span id="tdDate"></span></div>
+    <div id="tdBars"></div>
+    <button class="primary big" id="btnToday">오늘 훈련 시작</button>
+    <p class="hint" id="tdHint">한 번 누르면 정해 둔 훈련을 차례로 이어서 해요. 중간에 헤드셋을 벗거나 나가도 그때까지 한 게 저장되고, 다시 누르면 남은 것부터 이어서 해요.</p>
+    <details><summary class="hint">오늘 훈련 설정</summary>
+      <label class="row">순서<select id="rtOrder"><option value="ori,rot">방향 → 회전</option><option value="rot,ori">회전 → 방향</option><option value="ori">방향만</option><option value="rot">회전만</option></select></label>
+      <label class="row">방향 훈련 (분)<input type="number" id="rtOri" min="1" max="60" step="1"></label>
+      <label class="row">회전 훈련 (분)<input type="number" id="rtRot" min="1" max="60" step="1"></label>
+      <label class="row">사이 쉬는 시간 (초)<input type="number" id="rtBreak" min="0" max="600" step="10"></label>
+    </details>
+  </div>
+  <p class="sub">처음엔 <b>경계 찾기 검사</b>로 어디까지 보이는지 지도를 만들고, 지도에서 훈련할 곳을 고른 다음 <b>회전</b> 또는 <b>방향</b> 훈련을 하세요.</p>
+
+  <fieldset>
+    <legend>할 것</legend>
+    <label class="row">종류<select id="mode">
+      <option value="map">경계 찾기 검사 (넓게, 6도 간격)</option>
+      <option value="fine">정밀 검사 (훈련 위치 주변, 2도 간격)</option>
+      <option value="fov">기기 시야 확인 (보호자가 먼저)</option>
+      <option value="rot">회전 훈련 (움직임 비교)</option>
+      <option value="ori">방향 훈련 (가로/세로 비교)</option></select></label>
+    <p class="hint" id="modeHint"></p>
+  </fieldset>
+
+  <fieldset>
+    <legend>시야 지도 (보는 사람 기준, 위 = 위쪽, 오른쪽 = 오른쪽)</legend>
+    <div id="mapBox"><svg id="mapSvg" viewBox="-31 -31 62 62"></svg></div>
+    <div class="legend"><span><i style="background:#7fb38a"></i>보임</span><span><i style="background:#d9a441"></i>가끔 보임</span><span><i style="background:#55555c"></i>안 보임</span><span><i style="border:2px solid #fff;background:none;width:12px;height:12px"></i>훈련 위치</span></div>
+    <div id="mapInfo" class="hint"></div>
+    <div id="selInfo"></div>
+    <div class="btns">
+      <button class="secondary small" id="btnAuto">경계 자동 선택</button>
+      <button class="secondary small" id="btnClear">선택 지우기</button>
+    </div>
+    <p class="hint">점을 누르면 훈련 위치로 넣거나 뺄 수 있어요. 한 번에 1~2곳을 꾸준히 훈련하는 걸 권해요. 선택이 없으면 아래 직접 입력한 위치를 써요.</p>
+    <label class="row">직접 입력 가로 (−왼 / +오른)<input type="number" id="borderX" step="0.5"></label>
+    <label class="row">직접 입력 세로 (−아래 / +위)<input type="number" id="borderY" step="0.5"></label>
+  </fieldset>
+
+  <fieldset id="trainSet">
+    <legend>훈련 줄무늬</legend>
+    <label class="row">모양<select id="shape"><option value="sq">네모 (깔끔한 줄무늬)</option><option value="gb">동그라미 (가장자리 흐린 가버)</option></select></label>
+    <label class="row">크기 자동 (사진 비율 그대로)<input type="checkbox" id="autoSize"></label>
+    <label class="row">보이는 쪽에 걸치지 않게 크기 줄이기<input type="checkbox" id="noSpill"></label>
+    <p class="hint">켜면 검사 지도에서 "보임"인 곳과 줄무늬 네모가 겹치지 않도록 경계 쪽 줄무늬를 줄여요(최소 한 변 2도). 보이는 쪽 일부만 보고 맞히는 걸 막아요.</p>
+    <p class="hint" id="autoHint"></p>
+    <label class="row">경계 쪽 크기 (한 변, 도)<input type="number" id="borderDiam" step="0.5" min="1"></label>
+    <label class="row">중앙 크기 (한 변, 도)<input type="number" id="centerDiam" step="0.5" min="0.5"></label>
+    <label class="row" id="oriRow">줄무늬 방향 (회전 훈련)
+      <select id="ori"><option value="v">세로줄 · 좌우로</option><option value="h">가로줄 · 위아래로</option></select></label>
+    <label class="row" id="tfRow">움직이는 속도 (Hz)<input type="number" id="tf" step="0.5" min="0.5"></label>
+    <label class="row">경계 쪽 검은 줄 개수<input type="number" id="borderBars" step="1" min="2"></label>
+    <label class="row" id="barMixRow">경계 쪽 줄 개수 섞기 (+1개, 방향 훈련)<input type="checkbox" id="barMix"></label>
+    <p class="hint">켜면 문제마다 경계 줄무늬가 4줄(두꺼움)이나 5줄(촘촘함)로 바뀌어요. 예전 프로그램 화면처럼요.</p>
+    <label class="row">중앙 검은 줄 개수<input type="number" id="centerBars" step="1" min="2"></label>
+    <label class="row">줄무늬 보여주는 시간 (ms)<input type="number" id="stimMs" step="50" min="100"></label>
+    <label class="row">한 회차 문제 수<input type="number" id="trials" step="10" min="10"></label>
+    <label class="row">시작 진하기 (%)<input type="number" id="startC" step="5" min="1" max="100"></label>
+    <label class="row">지난 결과에서 이어 하기<input type="checkbox" id="resume"></label>
+    <label class="row">잘 보이는 곳 쉬운 문제 섞기<select id="bonusR"><option value="0">안 섞음</option><option value="0.1">10문제에 1번</option><option value="0.2">10문제에 2번</option><option value="0.3">10문제에 3번</option></select></label>
+    <label class="row">다른 경계 문제 섞기<select id="otherR"><option value="0">안 섞음</option><option value="0.05">20문제에 1번</option><option value="0.1">10문제에 1번</option></select></label>
+    <p class="hint">검사에서 나온 다른 경계 점에 가끔 문제를 내요. 진하기는 지금 훈련 위치와 같고, 난이도 계산에는 들어가지 않아요. 따로 쌓아서 "혼자 좋아지는 곳"을 찾는 데 써요.</p>
+    <label class="row">난이도 8단계 (예전 방식)<input type="checkbox" id="levels"></label>
+    <p class="hint">진하기를 정해진 8단계로 움직여요. 1단계 100% · 2단계 60% · 3단계 35% · 4단계 20% · 5단계 12% · 6단계 7% · 7단계 4% · 8단계 2%. 3번 연속 맞히면 한 단계 올라가고, 틀리면 한 단계 내려가요. 끄면 단계 없이 연속으로 바뀌어요.</p>
+    <label class="row">진하기 부드럽게 바꾸기 (연속 방식일 때)<input type="checkbox" id="smooth"></label>
+    <p class="hint">켜면 맞히고 틀릴 때마다 진하기가 조금씩만 바뀌어서 깜빡이듯 왔다 갔다 하는 느낌이 줄어요. 대신 알맞은 난이도를 찾는 데 문제가 조금 더 걸려요.</p>
+    <label class="row">줄무늬 위치 자동 조절<input type="checkbox" id="adapt"></label>
+    <label class="row" id="adaptLvRow">안쪽으로 옮기는 단계<select id="adaptLv"><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label>
+    <label class="row" id="adaptCRow">안쪽으로 옮기는 기준 진하기 (%)<input type="number" id="adaptC" step="1" min="1" max="100"></label>
+    <p class="hint">훈련 방식(희미해지는 난이도 등)은 그대로 두고, 줄무늬 위치만 성적에 맞춰 옮겨요. 정한 단계(기본 7단계)나 기준 진하기까지 갈 만큼 잘 보이면 1도 안쪽(안 보이는 쪽)으로, 가장 진한데도 12문제 중 55% 이하면 1도 바깥으로 옮겨요. 10문제에 1번꼴로 1.5도 더 안쪽에 "도전 문제"를 내서, 6개 중 5개를 맞히면 바로 건너뛰어요. 위치를 옮기면 진하기를 한 단계만 낮춰서(조금 진하게) 다시 시작해요.</p>
+    <p class="hint">진하기는 그대로 두고, 위치만 잘 보이는 왼쪽으로 옮긴 문제가 섞여 나와요. 계속 안 보이는 문제만 푸는 답답함을 덜어 주고, 난이도 계산과 정답률에는 들어가지 않아요.</p>
+  </fieldset>
+
+  <fieldset>
+    <legend>공통</legend>
+    <label class="row">십자가 보는 시간 (ms)<input type="number" id="fixMs" step="100" min="300"></label>
+    <label class="row">화면 창 크기 (도)<input type="number" id="panelDeg" step="5" min="40" max="100"></label>
+    <label class="row">헤드셋에서 보이는 최대 각도<input type="number" id="fovMax" step="1" min="15" max="50"></label>
+    <p class="hint">"기기 시야 확인"에서 십자가를 본 채로 끝까지 보인 고리 숫자를 넣어 주세요. 그보다 바깥 검사 점은 빼고 검사해요. 안경을 쓰면 보이는 범위가 줄 수 있으니 훈련 때와 같은 상태로 확인하세요.</p>
+    <label class="row">화면 고정 방식<select id="lock"><option value="trial">문제마다 다시 맞춤 (추천)</option><option value="head">머리에 붙어서 따라옴</option><option value="world">시작할 때 한 번 고정 (예전)</option></select></label>
+    <p class="hint">문제마다 다시 맞춤: 십자가가 뜰 때마다 지금 머리 방향에 창을 다시 맞추고, 그 문제 동안만 고정해요. 하다 보면 창이 점점 한쪽으로 가는 일이 없어요.<br>시작할 때 한 번 고정: 예전 프로그램 방식이에요.</p>
+    <label class="row">고개 움직이면 멈추기<input type="checkbox" id="headCheck"></label>
+    <p class="hint">켜면 십자가를 보는 동안 고개가 4도 넘게 움직였을 때 십자가가 빨개지고, 고개를 되돌릴 때까지 줄무늬를 보여주지 않아요. "머리에 붙어서 따라옴"에서는 동작하지 않아요.</p>
+    <label class="row">소리<input type="checkbox" id="sound"></label>
+    <div class="warn" id="posWarn"></div>
+  </fieldset>
+
+  <div class="btns">
+    <button class="primary" id="btnVR">VR로 시작</button>
+    <button class="secondary" id="btnPreview">화면에서 해 보기</button>
+  </div>
+  <div id="xrMsg"></div>
+  <p class="hint" id="ctlHint"></p>
+
+  <fieldset id="recSet">
+    <legend>나아진 기록</legend>
+    <div id="recBadges" class="badges"></div>
+    <div class="cmpHead">
+      <span>처음 <b id="recFirstDate"></b></span>
+      <select id="recPick"></select>
+    </div>
+    <div class="cmp">
+      <div class="hmap"><svg id="recA" viewBox="-31 -31 62 62"></svg></div>
+      <div class="hmap"><svg id="recB" viewBox="-31 -31 62 62"></svg></div>
+    </div>
+    <div class="legend recLeg"><span><i style="background:#f4f4f2"></i>보임</span><span><i style="background:#8d8d8d"></i>가끔</span><span><i style="background:#161616"></i>안 보임</span><span style="color:#7aa2ff">○ 훈련 위치</span><span style="color:#5fd38a">▲ 좋아짐</span><span style="color:#f0a35a">▼ 나빠짐</span></div>
+    <div id="recCards"></div>
+    <div id="recLog"></div>
+    <details style="margin-top:8px"><summary class="hint">회차별 자세한 기록</summary><div id="history"></div></details>
+  </fieldset>
+</div>
+
+<div id="run">
+  <button id="stop">그만하기</button>
+  <div id="controls">
+    <button id="bSame">같음</button>
+    <button id="bDiff">다름</button>
+    <button id="bGS" class="g">안 보였지만 같음</button>
+    <button id="bGD" class="g">안 보였지만 다름</button>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+{
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+
+// ---------- 시야 지도 격자 (험프리 24-2처럼 3도 어긋난 6도 간격, 오른쪽 위주) ----------
+const XS = [-27,-9,-3,3,9,15,21,27], YS = [27,21,15,9,3,-3,-9,-15,-21,-27];   // ±27도: 경계선 끝 확인 + 잘 보이는 왼쪽·위쪽 27도는 기기 확인용
+const GRID = [];
+for (const y of YS) for (const x of XS) if (Math.hypot(x,y) <= 27.5) GRID.push([x,y]);
+const key = (x,y) => x + ',' + y;
+const MAP_STIM_MS = 200, MAP_REPS = 2, MAP_BLANKS = 8, MAP_DIAM = 4;   // 0.2초: 눈을 돌려 쳐다보기 전에 꺼지게
+const isTest = m => m === 'map' || m === 'fine';
+// 헤드셋에서 실제로 보이는 범위 안인지 (검사 줄무늬 가장자리까지)
+const inFov = ([x,y]) => Math.hypot(x,y) + MAP_DIAM/2 <= (parseFloat(document.getElementById('fovMax').value) || 30);
+
+// ---------- 설정 ----------
+const DEF = { mode:'map', borderX:3, borderY:-9, borderDiam:5, centerDiam:1.5, ori:'v', tf:4, shape:'sq',
+  borderBars:5, centerBars:4, oriBorderBars:4, oriCenterBars:4, barMix:true, stimMs:200, fixMs:1800, trials:80, startC:100,
+  resume:true, bonusR:0.2, otherR:0.05, rtOrder:'ori,rot', rtOri:15, rtRot:15, rtBreak:60, adapt:true, adaptC:5, adaptLv:7, levels:true, smooth:true, autoSize:true, noSpill:true, lock:'trial', headCheck:true, panelDeg:70, fovMax:30, sound:true };
+const NUM = ['borderX','borderY','borderDiam','centerDiam','tf','borderBars','centerBars','adaptC','stimMs','fixMs','trials','startC','panelDeg','fovMax'];
+const CHK = ['resume','adapt','smooth','levels','sound','autoSize','headCheck','barMix','noSpill'];
+let cfg = Object.assign({}, DEF, store.get('pv_cfg10', {}));
+const SEL_MAX = 3;   // 주 위치는 3곳까지 (추천 1~2곳)
+let sel = store.get('pv_sel', []).slice(0, SEL_MAX);           // ["x,y", ...]
+let mapRes = store.get('pv_map', null);      // {date, pts:{k:[seen,shown]}, fa, blanks}
+
+function fillForm(){
+  for (const k of NUM) $(k).value = cfg[k];
+  for (const k of CHK) $(k).checked = cfg[k];
+  $('ori').value = cfg.ori; $('mode').value = cfg.mode; $('shape').value = cfg.shape; $('bonusR').value = String(cfg.bonusR); $('rtOrder').value = cfg.rtOrder; $('rtOri').value = cfg.rtOri; $('rtRot').value = cfg.rtRot; $('rtBreak').value = cfg.rtBreak; $('otherR').value = String(cfg.otherR); $('adaptLv').value = String(cfg.adaptLv); lvUI(); $('lock').value = cfg.lock;
+  curMode = cfg.mode; loadBars(curMode);
+  modeUI(); drawMap(); checkPos(); sizeUI();
+}
+// 검은 줄 개수는 회전/방향 훈련마다 따로
+let curMode = cfg.mode;
+const barKeys = m => m === 'ori' ? ['oriBorderBars','oriCenterBars'] : ['borderBars','centerBars'];
+function saveBars(m){ const [a,b] = barKeys(m), x = parseFloat($('borderBars').value), y = parseFloat($('centerBars').value); if (x > 0) cfg[a] = x; if (y > 0) cfg[b] = y; }
+function loadBars(m){ const [a,b] = barKeys(m); $('borderBars').value = cfg[a] ?? DEF[a]; $('centerBars').value = cfg[b] ?? DEF[b]; }
+function sizeUI(){ const a = $('autoSize').checked; $('borderDiam').disabled = $('centerDiam').disabled = a; $('borderDiam').style.opacity = $('centerDiam').style.opacity = a ? .4 : 1; checkPos(); }
+$('autoSize').addEventListener('change', sizeUI);
+function lvUI(){ const on = $('levels').checked; $('adaptLvRow').style.display = on ? '' : 'none'; $('adaptCRow').style.display = on ? 'none' : ''; }
+$('levels').addEventListener('change', lvUI);
+// 보내 준 화면 비율: 회전 = 한 변 ≈ 거리÷1.5, 중앙 30% / 방향 = 한 변 ≈ 거리÷1.75, 중앙 53%
+const RATIO = { rot:[1.4, 0.33], ori:[1.4, 0.33] };   // 두 영상에서 잰 값
+function sizesFor([x,y], auto, bd, cd, mode){
+  if (!auto) return [bd, cd];
+  const [dv, cr] = RATIO[mode] || RATIO.rot;
+  const b = Math.min(12, Math.max(2, Math.hypot(x,y)/dv));
+  return [b, Math.max(0.8, b*cr)];
+}
+// 경계 줄무늬 네모가 "보임" 점 쪽 경계를 넘지 않도록 한 변을 줄임.
+// 경계는 "보임" 점과 그 옆 점 사이 가운데쯤이라고 보고, 넓은 검사 점이면 3도, 정밀 검사 점이면 1도 여유를 둠
+function spillSide(l, side){
+  const seen = allPts().filter(p => p[2] === 'seen');
+  if (!seen.length) return side;
+  let h = Infinity;
+  for (const [x,y] of seen){
+    const step = (fineRes && fineRes.pts[key(x,y)]) ? FINE_STEP/2 : 3;
+    h = Math.min(h, Math.max(Math.abs(x-l[0]), Math.abs(y-l[1])) - step);
+  }
+  return Math.max(2, Math.min(side, 2*h));
+}
+// 실제로 쓰는 크기: 자동 크기 → 걸침 방지
+function trainSizes(l, mode, bonus){
+  let [b, c] = sizesFor(l, cfg.autoSize, cfg.borderDiam, cfg.centerDiam, mode);
+  if (cfg.noSpill && !bonus){ const b2 = spillSide(l, b); if (b2 < b && cfg.autoSize) c = Math.max(0.8, b2*(RATIO[mode]||RATIO.rot)[1]); b = b2; }
+  return [b, c];
+}
+function readForm(){
+  saveBars(curMode);
+  for (const k of NUM){ if (k === 'borderBars' || k === 'centerBars') continue; const v = parseFloat($(k).value); cfg[k] = Number.isFinite(v) ? v : DEF[k]; }
+  for (const k of CHK) cfg[k] = $(k).checked;
+  cfg.trials = Math.max(10, Math.round(cfg.trials));
+  cfg.startC = Math.min(100, Math.max(0.5, cfg.startC));
+  cfg.panelDeg = Math.min(100, Math.max(40, cfg.panelDeg));
+  cfg.ori = $('ori').value; cfg.mode = $('mode').value; cfg.shape = $('shape').value; cfg.bonusR = parseFloat($('bonusR').value) || 0; cfg.rtOrder = $('rtOrder').value; cfg.rtOri = Math.max(1, parseFloat($('rtOri').value) || 15); cfg.rtRot = Math.max(1, parseFloat($('rtRot').value) || 15); cfg.rtBreak = Math.max(0, parseFloat($('rtBreak').value) || 0); cfg.otherR = parseFloat($('otherR').value) || 0; cfg.adaptLv = parseInt($('adaptLv').value) || 7; cfg.lock = $('lock').value;
+  store.set('pv_cfg10', cfg);
+}
+function locations(){
+  if (sel.length) return sel.map(s => s.split(',').map(Number));
+  return [[parseFloat($('borderX').value)||0, parseFloat($('borderY').value)||0]];
+}
+const fmtLoc = ([x,y]) => `(${x>0?'+':''}${x}, ${y>0?'+':''}${y})`;
+
+function modeUI(){
+  const m = $('mode').value;
+  $('modeHint').textContent = {
+    map:'십자가를 보는 동안 여기저기 줄무늬가 잠깐 떠요. 보였으면 "보였음", 아니면 "안 보였음". 약 6분 걸려요.',
+    fov:'헤드셋으로 보이는 범위를 재요. 십자가를 본 채로, 오른쪽과 아래쪽에서 끝까지 보이는 고리 숫자를 확인하세요. 시력이 정상인 보호자가 먼저 해 보고, 지은 님은 잘 보이는 왼쪽·위쪽으로 확인하면 돼요. 버튼을 누르면 끝나요.',
+    fine:'고른 훈련 위치 주변(없으면 넓은 검사의 경계 후보 2곳)을 2도 간격으로 촘촘히 재요. 위치 하나에 25곳, 약 3분씩 걸려요. 결과는 지도에 작은 점으로 나와요.',
+    rot:'두 줄무늬가 같은 쪽으로 흘러갔는지 고르기',
+    ori:'두 줄무늬가 둘 다 가로줄(또는 둘 다 세로줄)이었는지 고르기'}[m];
+  $('trainSet').style.display = (isTest(m) || m === 'fov') ? 'none' : '';
+  $('autoHint').textContent = m === 'ori'
+    ? '켜면 경계 줄무늬 한 변 = 십자가까지 거리의 70%, 중앙 줄무늬 = 경계의 33%로 맞춰요. 예전 프로그램 영상과 같은 비율이에요.'
+    : '켜면 경계 줄무늬 한 변 = 십자가까지 거리의 70%, 중앙 줄무늬 = 경계의 33%로 맞춰요. 예전 프로그램 영상과 같은 비율이에요.';
+  $('oriRow').style.display = $('tfRow').style.display = m === 'rot' ? '' : 'none';
+  $('barMixRow').style.display = m === 'ori' ? '' : 'none';
+  $('ctlHint').innerHTML = isTest(m)
+    ? 'VR 조작: 왼손 트리거 = 보였음, 오른손 트리거 = 안 보였음 (컨트롤러가 하나면 트리거 = 보였음, 그립 = 안 보였음).<br>화면 조작: 아래 버튼, 또는 키보드 ← / →.'
+    : 'VR 조작: 왼손 트리거 = 같음, 오른손 트리거 = 다름, 왼손 그립(옆 버튼) = 안 보였지만 같음, 오른손 그립 = 안 보였지만 다름. 컨트롤러가 하나면 트리거 = 같음, 그립 = 다름, A(X) = 안 보였지만 같음, B(Y) = 안 보였지만 다름.<br>쉬기: 엄지 스틱을 꾹 누르거나 헤드셋을 벗으면 멈추고, 아무 버튼이나 누르면 이어서 해요.<br>화면 조작: 아래 버튼, 또는 키보드 ← 같음 / → 다름 / A 안 보였지만 같음 / D 안 보였지만 다름.<br>"안 보였지만"으로 찍은 답은 정답률에서 빠지고 따로 기록돼요. 틀려도 빨간 피드백이 나오지 않아요.';
+  checkPos();
+}
+$('mode').addEventListener('change', () => { saveBars(curMode); curMode = $('mode').value; loadBars(curMode); modeUI(); drawMap(); });
+function checkPos(){
+  const half = (parseFloat($('panelDeg').value)||70)/2;
+  const m = $('mode').value, msgs = [];
+  if (m === 'fine'){}
+  else if (m === 'map'){ if (27 + MAP_DIAM/2 > half) msgs.push('경계 찾기 검사에는 화면 창 크기가 60도 이상 필요해요.'); }
+  else {
+    for (const [x,y] of locations()){
+      const r = sizesFor([x,y], $('autoSize').checked, parseFloat($('borderDiam').value)||5, 1, m)[0]/2;
+      if (Math.abs(x)+r > half || Math.abs(y)+r > half){ msgs.push(`${fmtLoc([x,y])} 위치 줄무늬가 화면 창 밖으로 잘려요. 창 크기를 키워 주세요.`); break; }
+      const fm = parseFloat($('fovMax').value) || 30;
+      if (Math.hypot(x,y) + r > fm){ msgs.push(`${fmtLoc([x,y])} 위치 줄무늬가 헤드셋에서 보이는 범위(${fm}도) 밖으로 나가요. 더 안쪽 위치를 골라 주세요.`); break; }
+    }
+  }
+  $('posWarn').textContent = msgs.join(' ');
+}
+['borderX','borderY','borderDiam','panelDeg','fovMax'].forEach(k => $(k).addEventListener('input', checkPos));
+
+// ---------- 지도 그리기 ----------
+const NS = 'http://www.w3.org/2000/svg';
+let fineRes = store.get('pv_fine', null);     // 정밀 검사 {date, centers, pts, fa, blanks}
+const FINE_STEP = 2, FINE_R = 4, FINE_DIAM = 2, FINE_BLANKS = 6;
+function stOf(res, k){
+  if (!res || !res.pts[k]) return 'none';
+  const [s,n] = res.pts[k];
+  return s === n ? 'seen' : s === 0 ? 'unseen' : 'partial';
+}
+const status = k => stOf(mapRes, k);
+const COL = { seen:'#7fb38a', partial:'#d9a441', unseen:'#55555c', none:'#2a2a2f' };
+// 검사한 모든 점 (정밀 검사가 있으면 그 값이 우선)
+function allPts(){
+  const m = new Map();
+  if (mapRes) for (const [x,y] of GRID){ const st = status(key(x,y)); if (st !== 'none') m.set(key(x,y), [x,y,st]); }
+  if (fineRes) for (const k in fineRes.pts){ const [x,y] = k.split(',').map(Number); m.set(k, [x,y,stOf(fineRes,k)]); }
+  return [...m.values()];
+}
+// 훈련 줄무늬(네모)가 보이는 곳에 얼마나 걸치는지: 네모 안에 든 "보임" 점 개수
+function trainMode(){ const m = $('mode').value; return m === 'ori' ? 'ori' : 'rot'; }
+function patchSide(l){ const b = sizesFor(l, $('autoSize').checked, parseFloat($('borderDiam').value)||5, 1, trainMode())[0]; return $('noSpill').checked ? spillSide(l, b) : b; }
+function overlapSeen(l, pts){
+  const h = patchSide(l)/2;
+  return pts.filter(([x,y,st]) => st === 'seen' && Math.abs(x-l[0]) <= h && Math.abs(y-l[1]) <= h).length;
+}
+// 정밀 검사할 중심: 고른 훈련 위치 → 없으면 넓은 검사의 경계 후보 → 없으면 직접 입력
+function fineCenters(){
+  if (sel.length) return locations();
+  const c = coarseCandidates();
+  return c.length ? c.slice(0,2) : locations();
+}
+function fineGrid(){
+  const half = (parseFloat($('panelDeg').value)||70)/2 - FINE_DIAM;
+  const m = new Map();
+  for (const [cx,cy] of fineCenters())
+    for (let dx = -FINE_R; dx <= FINE_R; dx += FINE_STEP)
+      for (let dy = -FINE_R; dy <= FINE_R; dy += FINE_STEP){
+        const x = cx+dx, y = cy+dy;
+        if (Math.abs(x) <= half && Math.abs(y) <= half && Math.hypot(x,y) > 1.5) m.set(key(x,y), [x,y]);
+      }
+  return [...m.values()];
+}
+function coarseCandidates(){
+  if (!mapRes) return [];
+  const near = (x,y) => GRID.some(([a,b]) => { const d = Math.hypot(a-x,b-y); return d < 6.5 && d > 0 && status(key(a,b)) === 'seen'; });
+  const c = GRID.filter(([x,y]) => { const s = status(key(x,y)); return s === 'partial' || (s === 'unseen' && near(x,y)); });
+  c.sort((a,b) => (status(key(...b))==='partial') - (status(key(...a))==='partial') || Math.hypot(...a) - Math.hypot(...b));
+  return c;
+}
+function drawMap(){
+  const svg = $('mapSvg'); svg.innerHTML = '';
+  const el = (t,a) => { const e = document.createElementNS(NS,t); for (const k in a) e.setAttribute(k,a[k]); svg.appendChild(e); return e; };
+  el('circle',{cx:0,cy:0,r:27.5,fill:'#18181b',stroke:'#3a3a40','stroke-width':0.3});
+  el('line',{x1:-29,y1:0,x2:29,y2:0,stroke:'#3a3a40','stroke-width':0.25});
+  el('line',{x1:0,y1:-29,x2:0,y2:29,stroke:'#3a3a40','stroke-width':0.25});
+  for (const [x,y] of GRID){
+    const k = key(x,y), st = status(k);
+    if (sel.includes(k) && !(fineRes && fineRes.pts[k])) el('circle',{cx:x,cy:-y,r:3.4,fill:'none',stroke:'#fff','stroke-width':0.7});
+    const c = el('circle',{cx:x,cy:-y,r:2.3,fill:COL[st],stroke:st==='none'?'#44444a':'none','stroke-width':0.3});
+    if (!inFov([x,y])) c.setAttribute('opacity', 0.25);   // 헤드셋에서 안 보이는 범위: 검사 안 함
+    const hit = el('circle',{cx:x,cy:-y,r:3,fill:'transparent'});
+    hit.style.cursor = 'pointer';
+    hit.addEventListener('click', () => toggleSel(k));
+  }
+  // 정밀 검사 점 (작은 점, 위에 그림)
+  if (fineRes) for (const k in fineRes.pts){
+    const [x,y] = k.split(',').map(Number), st = stOf(fineRes,k);
+    el('circle',{cx:x,cy:-y,r:0.85,fill:COL[st],stroke:'#18181b','stroke-width':0.25});
+    if (sel.includes(k)) el('circle',{cx:x,cy:-y,r:1.5,fill:'none',stroke:'#fff','stroke-width':0.45});
+    const hit = el('circle',{cx:x,cy:-y,r:1,fill:'transparent'});
+    hit.style.cursor = 'pointer';
+    hit.addEventListener('click', e => { e.stopPropagation(); toggleSel(k); });
+  }
+  // 훈련 줄무늬가 실제로 덮는 네모 (점선)
+  const locs = locations(), pts = allPts(), warn = [];
+  for (const l of locs){
+    const b = patchSide(l);
+    el('rect',{x:l[0]-b/2,y:-l[1]-b/2,width:b,height:b,fill:'none',stroke:'#cfd6ff','stroke-width':0.3,'stroke-dasharray':'0.8 0.6'});
+    const o = overlapSeen(l, pts); if (o) warn.push(`${fmtLoc(l)}의 줄무늬가 보이는 점 ${o}개에 걸쳐요`);
+  }
+  if (!sel.length){
+    const x = parseFloat($('borderX').value)||0, y = parseFloat($('borderY').value)||0;
+    el('circle',{cx:x,cy:-y,r:3.4,fill:'none',stroke:'#fff','stroke-width':0.6,'stroke-dasharray':'1 0.8'});
+  }
+  // 자동 조절로 도달한 깊이 (시작점 → 지금 위치 화살표)
+  if ($('adapt').checked) for (const l of locs){
+    const sv = store.get(adKey(trainMode(), l), null); if (!sv || !sv.depth) continue;
+    const dr = dirFor(l), fx = l[0] + dr[0]*sv.depth, fy = l[1] + dr[1]*sv.depth;
+    el('line',{x1:l[0],y1:-l[1],x2:fx,y2:-fy,stroke:'#9fd3ff','stroke-width':0.5});
+    el('circle',{cx:fx,cy:-fy,r:1.1,fill:'#9fd3ff'});
+  }
+  el('text',{x:0,y:0.9,'text-anchor':'middle','font-size':2.6,fill:'#ddd'}).textContent = '+';
+  // 정보
+  const lines = [];
+  for (const [name,res] of [['넓은 검사',mapRes],['정밀 검사',fineRes]]){
+    if (!res) continue;
+    const d = new Date(res.date), fa = res.blanks ? res.fa/res.blanks : 0;
+    lines.push(`${name} ${d.getMonth()+1}/${d.getDate()}: 빈 화면에 "보였음" ${Math.round(fa*100)}%` + (fa > 0.2 ? ' — 높아서 믿기 어려워요. 다시 해 보세요.' : ''));
+  }
+  $('mapInfo').textContent = lines.length ? lines.join(' / ') + ' (빈 화면 "보였음"은 낮을수록 믿을 만해요)' : '아직 검사 결과가 없어요. "경계 찾기 검사"를 먼저 해 보세요.';
+  $('selInfo').textContent = (sel.length ? `훈련 위치 ${sel.length}곳${sel.length > 2 ? ' (추천은 1~2곳)' : ''}: ` + sel.map(s => fmtLoc(s.split(',').map(Number))).join(' · ')
+    : '훈련 위치: 직접 입력 ' + fmtLoc([parseFloat($('borderX').value)||0, parseFloat($('borderY').value)||0]))
+    + (warn.length ? ' ⚠ ' + warn.join(', ') + '. 보이는 쪽 일부만 보고도 맞힐 수 있어요.' : '');
+}
+function toggleSel(k){
+  if (!sel.includes(k) && sel.length >= SEL_MAX){ $('mapInfo').textContent = `훈련 위치는 ${SEL_MAX}곳까지 고를 수 있어요. 추천은 1~2곳이에요. 다른 점을 하나 빼고 골라 주세요.`; return; }
+  sel = sel.includes(k) ? sel.filter(s => s !== k) : [...sel, k];
+  store.set('pv_sel', sel); drawMap(); checkPos();
+}
+$('btnClear').onclick = () => { sel = []; store.set('pv_sel', sel); drawMap(); checkPos(); };
+$('btnAuto').onclick = () => {
+  if (!mapRes && !fineRes){ $('mapInfo').textContent = '먼저 경계 찾기 검사를 해 주세요.'; return; }
+  // 후보: 안 보이거나 가끔 보이는 점. 줄무늬 네모가 보이는 점을 가장 적게 덮는 곳 → 그다음 중심에 가까운 곳
+  const pts = allPts();
+  const step = fineRes ? FINE_STEP : 6;
+  const isSeen = (x,y) => pts.some(([a,b,st]) => st === 'seen' && Math.hypot(a-x,b-y) <= step*1.5 + 0.01);
+  const cand = pts.filter(([x,y,st]) => st === 'partial' || (st === 'unseen' && isSeen(x,y)));
+  cand.sort((a,b) => overlapSeen(a,pts) - overlapSeen(b,pts) || Math.hypot(a[0],a[1]) - Math.hypot(b[0],b[1]));
+  sel = cand.slice(0,2).map(([x,y]) => key(x,y));
+  store.set('pv_sel', sel); drawMap(); checkPos();
+  if (!sel.length) $('mapInfo').textContent = '경계로 보이는 점을 찾지 못했어요. 지도를 보고 직접 골라 주세요.';
+};
+['borderX','borderY','borderDiam','fovMax'].forEach(k => $(k).addEventListener('input', drawMap));
+['autoSize','adapt','noSpill'].forEach(k => $(k).addEventListener('change', drawMap));
+
+// ---------- 렌더러 ----------
+const D = 1.0;
+let W = 1;
+const renderer = new THREE.WebGLRenderer({ antialias:false });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.xr.enabled = true;
+renderer.xr.setReferenceSpaceType('local');
+$('run').prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color().setRGB(0.5, 0.5, 0.5, THREE.SRGBColorSpace);   // 예전 프로그램처럼 시야 전체를 같은 회색(128)으로
+const camera = new THREE.PerspectiveCamera(60, 1, 0.05, 10);
+scene.add(camera);
+
+const uniforms = {
+  uW:{value:1}, uD:{value:D}, uGray:{value:0.5},
+  uA1:{value:0}, uA2:{value:0}, uO1:{value:0}, uO2:{value:0}, uSq:{value:1}, uH1:{value:0.75}, uH2:{value:2.5},
+  uC1:{value:new THREE.Vector2(0,0)}, uS1:{value:0.5}, uF1:{value:1.6}, uPh1:{value:0},
+  uC2:{value:new THREE.Vector2(12,0)}, uS2:{value:1.0}, uF2:{value:1.0}, uPh2:{value:0},
+  uFbCol:{value:new THREE.Color(0,0,0)}, uFbA:{value:0}
+};
+const stimMat = new THREE.ShaderMaterial({
+  uniforms,
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+  fragmentShader: `
+    precision highp float;
+    varying vec2 vUv;
+    uniform float uW,uD,uGray,uA1,uA2,uO1,uO2,uS1,uF1,uPh1,uS2,uF2,uPh2,uFbA,uSq,uH1,uH2;
+    uniform vec2 uC1,uC2; uniform vec3 uFbCol;
+    const float PI = 3.14159265;
+    float gab(vec2 p, vec2 c, float s, float h, float f, float ph, float o){
+      vec2 d = p - c;
+      float env;
+      if (uSq > 0.5){
+        vec2 a = abs(d); float e = max(0.02*h, 0.03);   // 예전 프로그램처럼 거의 딱 잘린 네모 가장자리
+        env = (1.0 - smoothstep(h - e, h, a.x)) * (1.0 - smoothstep(h - e, h, a.y));
+      } else env = exp(-dot(d,d) / (2.0*s*s));
+      float x = d.x*cos(o) + d.y*sin(o);
+      return env * cos(2.0*PI*f*x + ph);
+    }
+    void main(){
+      vec2 m = (vUv - 0.5) * uW;
+      vec2 p = atan(m / uD) * 180.0 / PI;
+      float g = uA1*gab(p,uC1,uS1,uH1,uF1,uPh1,uO1) + uA2*gab(p,uC2,uS2,uH2,uF2,uPh2,uO2);
+      float L = clamp(uGray + uGray*g, 0.0, 1.0);
+      vec3 col = vec3(L);
+      float r = length(vUv - 0.5) * 2.0;
+      float glow = uFbA * (1.0 - 0.45*smoothstep(0.0, 1.0, r));
+      col = mix(col, uFbCol, glow);
+      gl_FragColor = vec4(col, 1.0);
+    }`
+});
+stimMat.toneMapped = false;
+const plane = new THREE.PlaneGeometry(1, 1);
+const stimMesh = new THREE.Mesh(plane, stimMat);
+stimMesh.position.z = -D;
+// 창은 holder 안에 둠. holder를 카메라에 붙이면 머리 고정, 장면에 두면 공간 고정
+const holder = new THREE.Group();
+camera.add(holder);
+holder.add(stimMesh);
+
+const N = 2048;
+const ocv = document.createElement('canvas'); ocv.width = ocv.height = N;
+const octx = ocv.getContext('2d');
+const otex = new THREE.CanvasTexture(ocv); otex.colorSpace = THREE.SRGBColorSpace;
+const overMat = new THREE.MeshBasicMaterial({ map:otex, transparent:true, depthTest:false, depthWrite:false, toneMapped:false });
+const overMesh = new THREE.Mesh(plane, overMat);
+overMesh.position.z = -D + 0.001; overMesh.renderOrder = 1;
+holder.add(overMesh);
+const anchorQ = new THREE.Quaternion();
+function headLock(){ scene.remove(holder); camera.add(holder); holder.position.set(0,0,0); holder.quaternion.identity(); }
+function worldLock(){
+  // 지금 보고 있는 방향 그대로 그 자리에 고정
+  camera.remove(holder); scene.add(holder);
+  holder.position.copy(camera.position); holder.quaternion.copy(camera.quaternion);
+  anchorQ.copy(camera.quaternion);
+}
+function headDev(){ return holder.parent === scene ? 2*Math.acos(Math.min(1, Math.abs(anchorQ.dot(camera.quaternion))))*180/Math.PI : 0; }
+
+const degPx = d => D*Math.tan(d*Math.PI/180) / W * N;
+function oClear(){ octx.clearRect(0,0,N,N); otex.needsUpdate = true; }
+// 예전 프로그램: 십자가 = 경계 줄무늬 한 변의 63%, 선 굵기 = 십자가의 6.4%, 검정
+let crossDeg = 2, crossWarn = false, centerFix = 1.5;
+function drawCross(){
+  oClear();
+  const L = degPx(crossDeg/2), lw = Math.max(3, L*2*0.064), c = N/2;
+  octx.strokeStyle = crossWarn ? '#b23b3b' : '#000'; octx.lineWidth = lw; octx.lineCap = 'round';
+  octx.beginPath(); octx.moveTo(c-L,c); octx.lineTo(c+L,c); octx.moveTo(c,c-L); octx.lineTo(c,c+L); octx.stroke();
+}
+function drawQ(){
+  oClear();
+  // 예전 프로그램: ? 원 지름 = 십자가 크기, 테두리 = 지름의 12%, 진회색
+  const lw = degPx(crossDeg)*0.12, r = degPx(crossDeg/2) - lw/2, c = N/2;
+  octx.strokeStyle = '#414141'; octx.lineWidth = lw;
+  octx.beginPath(); octx.arc(c,c,r,0,Math.PI*2); octx.stroke();
+  octx.fillStyle = '#414141'; octx.font = `bold ${Math.round(r*1.2)}px sans-serif`;
+  octx.textAlign = 'center'; octx.textBaseline = 'middle'; octx.fillText('?', c, c + r*0.05);
+}
+// 기기 시야 확인: 10도부터 5도 간격 고리. 십자가를 본 채로 끝까지 보이는 고리 숫자를 읽음
+function drawRings(){
+  oClear();
+  const c = N/2, cols = ['#1d4ed8','#b91c1c','#047857','#7c3aed','#b45309','#0e7490','#be185d','#111'];
+  [10,15,20,25,30,35,40,45].forEach((r,i) => {
+    const R = degPx(r); octx.strokeStyle = cols[i]; octx.lineWidth = Math.max(3, degPx(0.35));
+    octx.beginPath(); octx.arc(c,c,R,0,Math.PI*2); octx.stroke();
+    octx.fillStyle = cols[i]; octx.font = `bold ${Math.round(degPx(1.8))}px sans-serif`; octx.textAlign = 'center'; octx.textBaseline = 'middle';
+    for (const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[0.707,0.707]]) octx.fillText(String(r), c + dx*R + (dy ? degPx(1.6) : 0), c + dy*R - (dx && !dy ? degPx(1.6) : 0));
+  });
+  const L = degPx(0.7); octx.strokeStyle = '#000'; octx.lineWidth = Math.max(3, degPx(0.09));
+  octx.beginPath(); octx.moveTo(c-L,c); octx.lineTo(c+L,c); octx.moveTo(c,c-L); octx.lineTo(c,c+L); octx.stroke();
+}
+function drawText(lines){
+  oClear();
+  const fs = Math.round(degPx(2.2)), c = N/2;
+  octx.fillStyle = '#1c1c1c'; octx.textAlign = 'center'; octx.textBaseline = 'middle';
+  lines.forEach((t,i) => { octx.font = `${i===0?'bold ':''}${i===0?fs:Math.round(fs*0.75)}px sans-serif`;
+    octx.fillText(t, c, c + (i - (lines.length-1)/2) * fs * 1.5); });
+}
+
+function applyCfg(){
+  W = 2*D*Math.tan((cfg.mode === 'fov' ? 100 : cfg.panelDeg)/2*Math.PI/180);
+  stimMesh.scale.set(W,W,1); overMesh.scale.set(W,W,1);
+  uniforms.uW.value = W;
+  uniforms.uSq.value = cfg.shape === 'sq' ? 1 : 0;
+  setPatch(1, cfg.centerDiam, cfg.centerBars);
+}
+// 크기(도)와 검은 줄 개수로 창·줄 간격 정하기. 가버는 보이는 지름 ≈ 5σ
+// 예전 프로그램 화면: 양쪽 끝이 똑같이 검은 줄로 끝나는 대칭 무늬.
+// 검은 줄 D개 = 끝 검은 줄 사이 (D-1)주기, 양 끝에 0.15주기씩 여유. 돌려주는 값은 그렇게 되는 위상
+function setPatch(i, size, bars){
+  uniforms['uS'+i].value = size/5; uniforms['uH'+i].value = size/2;
+  const h = size/2;
+  if (cfg.shape === 'sq'){
+    const f = (Math.max(1, bars-1) + 0.3) / size;
+    uniforms['uF'+i].value = f;
+    return Math.PI - 2*Math.PI*f*(-h + 0.15/f);
+  }
+  uniforms['uF'+i].value = bars / (size*0.6);    // 가버는 진하게 보이는 폭이 더 좁음
+  return Math.PI;                                  // 가운데가 검은 줄
+}
+function resize(){
+  if (renderer.xr.isPresenting) return;
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h);
+  camera.aspect = w/h;
+  const half = Math.atan((W/2)/D);
+  const vHalf = camera.aspect >= 1 ? half : Math.atan(Math.tan(half)/camera.aspect);
+  camera.fov = 2*vHalf*180/Math.PI*1.04;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+
+// ---------- 소리 ----------
+let actx = null;
+function initAudio(){ try{ actx = actx || new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); }catch(e){ actx = null; } }
+function tone(f, t, dur, vol){
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = 'sine'; o.frequency.value = f;
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t+0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+  o.connect(g).connect(actx.destination); o.start(t); o.stop(t+dur+0.03);
+}
+function playFb(kind){
+  if (!cfg.sound || !actx) return;
+  const t = actx.currentTime;
+  if (kind === 'ok'){ tone(660,t,0.12,0.12); tone(880,t+0.09,0.18,0.12); }
+  else if (kind === 'no'){ tone(330,t,0.18,0.07); tone(262,t+0.12,0.24,0.06); }
+  else if (kind === 'up'){ tone(660,t,0.1,0.1); tone(830,t+0.09,0.1,0.1); tone(990,t+0.18,0.22,0.11); }
+  else tone(520,t,0.08,0.05);
+}
+
+// ---------- 난이도(3번 연속 맞히면 희미하게, 틀리면 진하게) ----------
+const stairKey = (mode,[x,y]) => `pv_c_${mode}_${x}_${y}`;
+// 8단계 진하기 (1단계 = 가장 진함, 8단계 = 예전 최고난이도 2%)
+const LV = [1, 0.6, 0.35, 0.2, 0.12, 0.07, 0.04, 0.02];
+const lvOf = c => { let b = 0; for (let i = 1; i < LV.length; i++) if (Math.abs(Math.log(LV[i]/c)) < Math.abs(Math.log(LV[b]/c))) b = i; return b; };
+const lvMax = () => cfg.adapt ? cfg.adaptLv - 1 : LV.length - 1;
+function makeStair(c){
+  const st = { c, streak:0, lastDir:0, revs:[], n:0, k:0, lv:0, best:0 };
+  if (cfg.levels){ st.lv = Math.min(lvMax(), lvOf(c)); st.c = LV[st.lv]; st.best = st.lv; }
+  return st;
+}
+function stairUpdate(st, correct){
+  st.n++; if (correct) st.k++;
+  let d = 0;
+  if (correct){ if (++st.streak >= 3){ st.streak = 0; d = -1; } }
+  else { st.streak = 0; d = 1; }
+  if (!d) return;
+  if (st.lastDir && d !== st.lastDir) st.revs.push(st.c);
+  st.lastDir = d;
+  if (cfg.levels){
+    st.lv = d < 0 ? Math.min(lvMax(), st.lv + 1) : Math.max(0, st.lv - 1);
+    st.c = LV[st.lv];
+    if (st.lv > st.best){ st.best = st.lv; if (S && !S.msg){ S.msg = `${st.lv+1}단계!`; S.up = true; } }
+    return;
+  }
+  const step = cfg.smooth ? (st.revs.length < 2 ? 0.75 : 0.9) : (st.revs.length < 2 ? 0.65 : 0.82);
+  st.c = d < 0 ? st.c*step : st.c/step;
+  st.c = Math.min(1, Math.max(0.004, st.c));
+}
+function threshold(st){
+  const r = st.revs.length >= 4 ? st.revs.slice(2).slice(-6) : st.revs.slice(-6);
+  if (!r.length) return st.c;
+  return Math.exp(r.reduce((a,b)=>a+Math.log(b),0)/r.length);
+}
+
+// ---------- 진행 ----------
+let state = 'off', t0 = 0, trial = null, S = null, xrSession = null;
+const FB_MS = 370, POST_MS = 450, ITI_MS = 1100;   // 영상에서 잰 값
+const labels = () => isTest(cfg.mode) ? ['보였음','안 보였음'] : ['같음','다름'];
+
+// ---------- 위치 자동 조절 ----------
+const adKey = (mode,[x,y]) => `pv_ad_${mode}_${x}_${y}`;
+const fmtDepth = d => `${d >= 0 ? '+' : ''}${d.toFixed(1)}도`;
+// 안 보이는 쪽 방향: 시작점에서 가까운 "보임" 점들의 반대쪽. 자료가 없으면 사분면 바깥쪽 대각선
+function dirFor(l){
+  const seen = allPts().filter(([x,y,st]) => st === 'seen' && Math.hypot(x-l[0], y-l[1]) <= 7);
+  let vx, vy;
+  if (seen.length){
+    const mx = seen.reduce((a,p)=>a+p[0],0)/seen.length, my = seen.reduce((a,p)=>a+p[1],0)/seen.length;
+    vx = l[0]-mx; vy = l[1]-my;
+  }
+  if (!seen.length || Math.hypot(vx,vy) < 0.3){ vx = l[0] >= 0 ? 1 : -1; vy = l[1] > 0 ? 1 : -1; }
+  const n = Math.hypot(vx,vy); return [vx/n, vy/n];
+}
+function adLoc(A, depth){
+  return [Math.round((A.anchor[0] + A.dir[0]*depth)*10)/10, Math.round((A.anchor[1] + A.dir[1]*depth)*10)/10];
+}
+// 난이도(진하기 계단)는 원래대로 돌고, 위치만 그 결과를 보고 옮김
+function adaptUpdate(trial, correct){
+  const A = trial.adA; if (!A || trial.bonus) return;
+  const st = trial.st;
+  const move = (d) => {
+    A.depth = Math.min(14, Math.max(-4, A.depth + d)); A.w = []; A.pw = []; A.since = 0;
+    if (d > 0){
+      A.best = Math.max(A.best, A.depth);
+      if (cfg.levels){ st.lv = Math.max(0, st.lv - 1); st.c = LV[st.lv]; }   // 새 자리는 더 어려우니 한 단계만 낮춰서 다시 시작 (갑자기 진한 걸 보면 연한 게 더 안 보임)
+      else st.c = Math.min(1, st.c*1.2);
+      st.streak = 0; st.lastDir = 0; st.revs = [];
+      S.msg = d > 1.2 ? '도전 성공! 1.5도 안쪽으로' : '잘했어요! 1도 안쪽으로'; S.up = true;
+    } else { st.streak = 0; st.lastDir = 0; st.revs = []; S.msg = '조금 쉬운 쪽으로 옮길게요'; }
+  };
+  if (trial.probe){
+    A.pw.push(correct); if (A.pw.length > 6) A.pw.shift();
+    if (A.pw.length >= 6 && A.pw.filter(Boolean).length >= 5) move(1.5);
+    return;
+  }
+  A.since = (A.since||0) + 1;
+  if (trial.c >= 0.99){ A.w.push(correct); if (A.w.length > 12) A.w.shift(); }
+  if (A.since >= 12 && (cfg.levels ? st.lv >= cfg.adaptLv - 1 : st.c <= cfg.adaptC/100)) move(1);                                   // 희미해도 잘 보임 → 안쪽으로
+  else if (A.w.length >= 12 && A.w.filter(Boolean).length/12 <= 0.55) move(-1);            // 가장 진해도 안 보임 → 바깥으로
+}
+// 다른 경계 점: 검사에서 안 보임/가끔 보임이면서 보이는 점 옆에 있는 곳. 주 위치에서 5도 넘게 떨어진 곳만
+function otherBorders(locs){
+  const pts = allPts(); if (!pts.length) return [];
+  const step = fineRes ? FINE_STEP : 6;
+  const isSeen = (x,y) => pts.some(([a,b,st]) => st === 'seen' && Math.hypot(a-x,b-y) <= step*1.5 + 0.01);
+  return pts.filter(([x,y,st]) => (st === 'partial' || (st === 'unseen' && isSeen(x,y))) && inFov([x,y])
+    && locs.every(l => Math.hypot(l[0]-x, l[1]-y) > 5)).map(([x,y]) => [x,y]);
+}
+function startSession(){
+  uniforms.uA1.value = uniforms.uA2.value = 0; uniforms.uFbA.value = 0;
+  headLock(); crossWarn = false;   // 시작 안내는 머리를 따라옴, 시작 버튼을 누르면 고정
+  if (cfg.mode === 'fov'){ S = { saved:true }; drawRings(); state = 'fovshow'; return; }
+  if (isTest(cfg.mode)) crossDeg = 2;
+  else {
+    // 예전 프로그램(녹화본): 위치가 여러 곳이어도 가운데 줄무늬와 십자가 크기는 늘 같았음.
+    // 가장 작은 위치 기준으로 한 번 정하고 (가운데 = 경계의 0.33배, 십자가 = 가운데의 1.8배)
+    const sz = locations().map(l => trainSizes(l, cfg.mode, false));
+    centerFix = cfg.autoSize ? Math.min(...sz.map(z => z[1])) : cfg.centerDiam;
+    crossDeg = Math.min(6, Math.max(1.5, 1.8*centerFix));
+  }
+  if (isTest(cfg.mode)){
+    const list = [];
+    const grid = (cfg.mode === 'fine' ? fineGrid() : GRID).filter(inFov);
+    for (let r = 0; r < MAP_REPS; r++) for (const p of grid) list.push(p);
+    for (let i = 0; i < (cfg.mode === 'fine' ? FINE_BLANKS : MAP_BLANKS); i++) list.push(null);
+    for (let i = list.length-1; i > 0; i--){ const j = Math.floor(Math.random()*(i+1)); [list[i],list[j]] = [list[j],list[i]]; }
+    S = { list, i:0, pts:{}, fa:0, blanks:0, saved:false };
+  } else {
+    const locs = locations();
+    S = { locs, stairs:{}, n:0, saved:false, start:new Date() };
+    for (const l of locs){
+      const last = store.get(stairKey(cfg.mode,l), null);
+      S.stairs[key(...l)] = makeStair(cfg.resume && last ? last : cfg.startC/100);
+    }
+    S.ad = {}; S.msg = ''; S.others = otherBorders(locs); S.oth = {};
+    if (cfg.adapt) for (const l of locs){
+      const sv = store.get(adKey(cfg.mode,l), null);
+      S.ad[key(...l)] = { anchor:l, dir: dirFor(l), depth: sv ? sv.depth : 0, best: sv ? sv.best : 0, start: sv ? sv.depth : 0, w:[], pw:[] };
+    }
+  }
+  const [a,b] = labels();
+  drawText([R ? `오늘 훈련 · ${R.queue.map(m => NAME_M[m]).join(' → ')}` : '', '준비되면 버튼을 누르세요', xrSession ? `왼손 = ${a} · 오른손 = ${b}` : `${a} / ${b} 버튼`, '십자가만 보세요'].filter(Boolean));
+  $('bSame').textContent = a; $('bDiff').textContent = b;
+  $('bGS').style.display = $('bGD').style.display = isTest(cfg.mode) ? 'none' : '';
+  state = 'ready';
+}
+function total(){ return isTest(cfg.mode) ? S.list.length : R ? Infinity : cfg.trials; }
+function newTrial(){
+  if (xrSession && cfg.lock === 'trial'){ worldLock(); crossWarn = false; }   // 십자가가 뜰 때마다 지금 머리 방향에 다시 맞춤
+  const fix = cfg.fixMs;
+  if (isTest(cfg.mode)){
+    const p = S.list[S.i];
+    trial = { p, fix, stimMs: MAP_STIM_MS };
+    uniforms.uA1.value = 0;
+    if (p){
+      uniforms.uC2.value.set(p[0], p[1]); uniforms.uPh2.value = setPatch(2, cfg.mode === 'fine' ? FINE_DIAM : MAP_DIAM, cfg.mode === 'fine' ? 3 : 4);
+      uniforms.uO2.value = Math.random() < 0.5 ? 0 : Math.PI/2;
+    }
+  } else {
+    const bonus = Math.random() < cfg.bonusR;
+    // 다른 경계 문제: 전체 문제 중 otherR 비율 (쉬운 문제를 뺀 나머지에서 뽑으니 그만큼 키움)
+    const other = !bonus && S.others.length && Math.random() < cfg.otherR/Math.max(0.1, 1 - cfg.bonusR) ? S.others[Math.floor(Math.random()*S.others.length)] : null;
+    let loc = S.locs[Math.floor(Math.random()*S.locs.length)];
+    const st = S.stairs[key(...loc)];
+    let adA = null, probe = false;
+    if (cfg.adapt){
+      // 자동 조절: 시작점에서 안 보이는 쪽 방향으로 depth도만큼. 가끔 1.5도 더 안쪽 도전 문제
+      adA = S.ad[key(...loc)];
+      probe = !bonus && !other && Math.random() < 0.1 && adA.depth < 14;
+      loc = adLoc(adA, adA.depth + (probe ? 1.5 : 0));
+    }
+    if (bonus) loc = [-Math.abs(loc[0]) - 3, loc[1]];      // 잘 보이는 왼쪽
+    // 다른 경계 문제: 진하기는 방금 고른 주 위치와 같게, 위치만 다른 경계 점으로
+    if (other) loc = other;
+    const dirC = Math.random() < 0.5 ? 1 : -1, same = Math.random() < 0.5;
+    let o1, o2;
+    if (cfg.mode === 'ori'){ o1 = Math.random() < 0.5 ? 0 : Math.PI/2; o2 = same ? o1 : Math.PI/2 - o1; }
+    else { o1 = o2 = cfg.ori === 'h' ? Math.PI/2 : 0; }
+    const c0 = st.c;
+    trial = { loc, st, bonus, other, adA, probe, c: c0, dirC, dirB: same ? dirC : -dirC, same,
+      p1: Math.random()*6.28, p2: Math.random()*6.28, fix, stimMs: cfg.stimMs };
+    uniforms.uO1.value = o1; uniforms.uO2.value = o2;
+    uniforms.uC2.value.set(loc[0], loc[1]);
+    const [bs, cs] = trainSizes(loc, cfg.mode, bonus);
+    const [bk, ck] = barKeys(cfg.mode);
+    const bBars = cfg[bk] + (cfg.mode === 'ori' && cfg.barMix && Math.random() < 0.5 ? 1 : 0);   // 줄 개수 섞기는 방향 훈련만 (예전 화면도 그랬음)
+    const ph2 = setPatch(2, bs, bBars), ph1 = setPatch(1, centerFix || cs, cfg[ck]);
+    // 회전 훈련은 시작 위치를 매번 무작위로: 끝난 모양만 보고 방향을 짐작하는 걸 막고, 예전 영상처럼 줄이 아무 데서나 흘러가게
+    if (cfg.mode === 'rot'){ trial.p1 = Math.random()*Math.PI*2; trial.p2 = Math.random()*Math.PI*2; }
+    else { trial.p1 = ph1; trial.p2 = ph2; }
+  }
+  drawCross(); state = 'fix'; t0 = performance.now();
+}
+function press(ans){
+  if (state === 'fovshow'){ finish(); return; }
+  if (state === 'ready'){ initAudio(); if (xrSession && cfg.lock === 'world') worldLock(); newTrial(); return; }
+  if (state === 'done'){ finish(); return; }
+  if (state === 'paused'){ initAudio(); newTrial(); return; }
+  if (state === 'break'){ nextBlock(); return; }
+  if (state !== 'resp') return;
+  if (isTest(cfg.mode)){
+    const yes = ans === 'same', p = trial.p;
+    if (p){ const k = key(...p); const r = S.pts[k] || (S.pts[k] = [0,0]); r[1]++; if (yes) r[0]++; }
+    else { S.blanks++; if (yes) S.fa++; }
+    S.i++;
+    oClear(); playFb('tick'); trial.fbPeak = 0;
+    state = 'fb'; t0 = performance.now();
+    return;
+  }
+  // "안 보였지만 ~" = 찍은 답. 난이도 계산에는 그대로 넣고(그래야 안 보이면 진해짐), 정답률에서는 빼서 따로 셈
+  const guess = ans === 'gsame' || ans === 'gdiff';
+  const correct = (ans === 'same' || ans === 'gsame') === trial.same;
+  if (trial.other){   // 다른 경계 문제는 기록만 (찍은 답은 안 보인 걸로)
+    const r = S.oth[key(...trial.other)] || (S.oth[key(...trial.other)] = [0,0,0]);
+    r[1]++; if (correct && !guess) r[0]++; r[2] += trial.c;
+  }
+  else if (!trial.bonus){
+    const st = trial.st;
+    if (trial.adA){
+      if (trial.probe){ st.n++; if (correct) st.k++; } else stairUpdate(st, correct);   // 도전 문제는 난이도 계산에서 뺌
+      if (!cfg.levels && st.c < cfg.adaptC/100) st.c = cfg.adaptC/100;   // 위치 자동 조절 중에는 기준보다 희미해지지 않음 (대신 안쪽으로 옮김. 8단계 방식은 lvMax로 막음)
+      S.n++; adaptUpdate(trial, correct);
+    }
+    else {
+      if (trial.c >= 0.99){ st.mn = (st.mn||0) + 1; if (correct) st.mk = (st.mk||0) + 1; }   // 가장 진할 때 성적
+      stairUpdate(st, correct); S.n++;
+    }
+    if (guess){ st.gn = (st.gn||0) + 1; if (correct) st.gk = (st.gk||0) + 1; }
+  }
+  oClear();
+  if (guess && !correct){ trial.fbPeak = 0; playFb('tick'); state = 'fb'; t0 = performance.now(); return; }   // 찍어서 틀리면 조용히
+  // 영상 색: 맞음 rgb(147,163,149), 틀림 rgb(167,148,150)
+  if (correct) uniforms.uFbCol.value.setRGB(147/255, 163/255, 149/255);
+  else         uniforms.uFbCol.value.setRGB(167/255, 148/255, 150/255);
+  trial.fbPeak = 1;
+  playFb(correct ? 'ok' : 'no');
+  state = 'fb'; t0 = performance.now();
+}
+let lastNow = 0;
+function update(){
+  const now = performance.now(), el = now - t0;
+  const dt = Math.min(1000, now - (lastNow || now)); lastNow = now;
+  if (R && ['fix','stim','post','resp','fb','iti'].includes(state) && !(state === 'resp' && el > 10000)) rtAdd(cfg.mode, dt/1000);   // 답을 10초 넘게 안 누르면 시간에서 뺌
+  if (state === 'break'){ const left = Math.ceil((R.breakEnd - now)/1000); if (left !== R.breakShown){ R.breakShown = left; breakText(left); } if (left <= 0) nextBlock(); return; }
+  if (state === 'fix'){
+    if (cfg.headCheck){
+      const off = headDev() > 4;
+      if (off !== crossWarn){ crossWarn = off; drawCross(); }
+      if (off){ t0 = now; return; }          // 고개가 돌아올 때까지 십자가 시간 다시 셈
+    }
+    if (el >= trial.fix){ if (!isTest(cfg.mode)) oClear(); state = 'stim'; t0 = now; }
+  } else if (state === 'stim'){
+    const e = el < trial.stimMs ? 1 : 0;   // 예전 프로그램처럼 바로 켜고 바로 끔
+    if (isTest(cfg.mode)){ uniforms.uA2.value = trial.p ? e : 0; }
+    else {
+      uniforms.uA1.value = uniforms.uA2.value = trial.c * e;
+      const w = cfg.mode === 'rot' ? 2*Math.PI*cfg.tf*(el/1000) : 0;
+      uniforms.uPh1.value = trial.p1 + trial.dirC*w;
+      uniforms.uPh2.value = trial.p2 + trial.dirB*w;
+    }
+    if (el >= trial.stimMs){ uniforms.uA1.value = uniforms.uA2.value = 0; oClear(); state = 'post'; t0 = now; }
+  } else if (state === 'post'){
+    if (el >= POST_MS){ drawQ(); state = 'resp'; t0 = now; }
+  } else if (state === 'iti'){
+    if (el >= ITI_MS) newTrial();
+  } else if (state === 'fb'){
+    const dur = isTest(cfg.mode) ? 250 : FB_MS;
+    const a = el < 130 ? el/130 : Math.max(0, 1 - (el-130)/(dur-130));
+    uniforms.uFbA.value = trial.fbPeak * a;
+    if (el >= dur){
+      uniforms.uFbA.value = 0;
+      const doneN = isTest(cfg.mode) ? S.i : S.n;
+      if (R && !isTest(cfg.mode) && S.n && S.n % 10 === 0) save();   // 10문제마다 저장 (갑자기 나가도 남게)
+      if (R && rtLeft(cfg.mode) <= 0) blockDone(); else if (doneN >= total()) showDone(); else if (isTest(cfg.mode)) newTrial(); else { state = 'iti'; t0 = now; if (S.msg){ drawText([S.msg]); if (S.up) playFb('up'); S.msg = ''; S.up = false; } }
+    }
+  }
+}
+function save(){
+  if (S.saved) return;
+  if (isTest(cfg.mode)){
+    if (S.i < S.list.length) return;                    // 끝까지 한 검사만 저장
+    const res = { date: new Date().toISOString(), pts: S.pts, fa: S.fa, blanks: S.blanks };
+    const tests = store.get('pv_tests', []); tests.push({ kind: cfg.mode, ...res }); store.set('pv_tests', tests.slice(-60));   // 모든 검사를 날짜별로 남김
+    if (cfg.mode === 'fine'){ fineRes = res; store.set('pv_fine', fineRes); }
+    else { mapRes = res; store.set('pv_map', mapRes); }
+    S.saved = true; return;
+  }
+  if (S.n < (R ? 5 : 10)) return;   // 오늘 훈련은 이어 하다 보면 짧은 조각이 생겨서 5문제부터 저장
+  if (!R) S.saved = true;     // 오늘 훈련은 10문제마다 다시 저장 (같은 회차 기록은 덮어씀)
+  const sid = S.start.toISOString();
+  const hist = store.get('pv_hist', []).filter(r => !(r.d === sid && r.m === cfg.mode));
+  for (const l of S.locs){
+    const st = S.stairs[key(...l)]; if (!st.n) continue;
+    const gn = st.gn||0, gk = st.gk||0, acc = (st.k-gk)/Math.max(1, st.n-gn);
+    const A = S.ad[key(...l)];
+    if (A){
+      const thr = threshold(st);
+      hist.unshift({ d: S.start.toISOString(), m: cfg.mode, loc: l, n: st.n, gn, gk, acc, thr, depth: A.depth, best: A.best, lvBest: cfg.levels ? st.best+1 : null });
+      store.set(adKey(cfg.mode,l), { depth: A.depth, best: A.best });
+      store.set(stairKey(cfg.mode,l), cfg.levels ? LV[Math.max(0, st.lv-1)] : Math.min(1, st.c*1.2));
+      continue;
+    }
+    const thr = threshold(st);
+    hist.unshift({ d: S.start.toISOString(), m: cfg.mode, loc: l, n: st.n, gn, gk, acc, thr, lvBest: cfg.levels ? st.best+1 : null, deep: (st.mn||0) >= 20 && (st.mk||0)/st.mn < 0.6 });
+    store.set(stairKey(cfg.mode,l), cfg.levels ? LV[Math.max(0, st.lv-1)] : Math.min(1, thr*1.4));
+  }
+  store.set('pv_hist', hist.slice(0,1500));
+  const oth = store.get('pv_oth', []).filter(r => !(r.d === sid && r.m === cfg.mode));
+  for (const k in S.oth){ const [h,n,cs] = S.oth[k]; oth.push({ d: S.start.toISOString(), m: cfg.mode, k, h, n, c: cs/n }); }
+  store.set('pv_oth', oth.slice(-4000));
+  if (R) rtSave();
+}
+function showDone(){
+  save();
+  if (isTest(cfg.mode)){
+    drawText(['검사 끝!', '결과는 설정 화면 지도에서 볼 수 있어요', '버튼을 누르면 끝나요']);
+  } else {
+    let n = 0, k = 0, gn = 0, gk = 0; for (const s of Object.values(S.stairs)){ n += s.n; k += s.k; gn += s.gn||0; gk += s.gk||0; }
+    const thr = S.locs.map(l => { const st = S.stairs[key(...l)]; return cfg.levels ? `최고 ${st.best+1}단계` : (threshold(st)*100).toFixed(1) + '%'; }).join(' / ');
+    // 가장 진하게 해도 거의 못 맞히면 위치가 너무 깊은 것
+    const deep = S.locs.filter(l => { const s = S.stairs[key(...l)]; return (s.mn||0) >= 20 && (s.mk||0)/s.mn < 0.6; });
+    const acc = Math.round((k-gk)/Math.max(1,n-gn)*100);
+    if (cfg.adapt){
+      const dl = S.locs.map(l => { const A = S.ad[key(...l)], d = A.depth - A.start;
+        return `${fmtDepth(A.depth)}${d > 0 ? ` (오늘 ${d.toFixed(1)}도 전진!)` : ''}`; }).join(' / ');
+      drawText(['수고했어요!', `정답률 ${acc}% · 진하기 ${thr}`, `깊이 ${dl}`, gn ? `안 보였는데 맞힌 것 ${gk}/${gn}` : '', '버튼을 누르면 끝나요'].filter(Boolean));
+      state = 'done'; return;
+    }
+    drawText(['수고했어요!', `정답률 ${acc}% · 진하기 ${thr}`, gn ? `안 보였는데 맞힌 것 ${gk}/${gn}` : '',
+      deep.length ? `${deep.map(fmtLoc).join(', ')}은 너무 깊어요. 경계 쪽으로 1~2도 옮겨 보세요` : '', '버튼을 누르면 끝나요'].filter(Boolean));
+  }
+  state = 'done';
+}
+function finish(){
+  if (S && state !== 'off') save();
+  if (xrSession){ xrSession.end(); return; }
+  backToSetup();
+}
+function backToSetup(){
+  if (S && R && !isTest(cfg.mode)) save();   // 헤드셋 버튼으로 나가도 저장
+  if (R){ rtSave(); R = null; readForm(); }            // 오늘 훈련 끝나면 원래 설정으로
+  renderer.setAnimationLoop(null);
+  state = 'off'; xrSession = null;
+  camera.position.set(0,0,0); camera.quaternion.identity(); headLock(); crossWarn = false;
+  $('run').style.display = 'none'; $('setup').style.display = '';
+  renderHistory(); drawMap(); renderRecords(); renderToday();
+}
+function loop(){
+  if (renderer.xr.isPresenting){ renderer.xr.updateCamera(camera); pollButtons(); }
+  update();
+  renderer.render(scene, camera);
+}
+
+// ---------- 오늘 훈련 (한 번 누르면 차례로) ----------
+let R = null;   // { queue:['ori','rot'], i, breakEnd }
+const NAME_M = { rot:'회전', ori:'방향' };
+const todayStr = () => { const d = new Date(Date.now() - 4*3600e3); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };   // 새벽 4시까지는 전날로
+function dayRec(){ const r = store.get('pv_day', null); return r && r.date === todayStr() ? r : { date: todayStr(), sec: { ori:0, rot:0 } }; }
+let dayCache = null;
+function rtAdd(m, sec){ if (!dayCache) dayCache = dayRec(); dayCache.sec[m] = (dayCache.sec[m]||0) + sec; }
+function rtSave(){ if (dayCache) store.set('pv_day', dayCache); }
+const rtGoal = m => (m === 'ori' ? cfg.rtOri : cfg.rtRot) * 60;
+const rtLeft = m => rtGoal(m) - ((dayCache || dayRec()).sec[m] || 0);
+const fmtMin = sec => sec <= 0 ? '끝' : sec < 60 ? '1분 미만' : `${Math.ceil(sec/60)}분`;
+function rtQueue(){ return cfg.rtOrder.split(',').filter(m => rtLeft(m) > 5); }
+function renderToday(){
+  dayCache = dayRec();
+  $('tdDate').textContent = new Date().toLocaleDateString('ko-KR', { month:'long', day:'numeric', weekday:'short' });
+  $('tdBars').innerHTML = cfg.rtOrder.split(',').map(m => {
+    const g = rtGoal(m), d = Math.min(g, dayCache.sec[m]||0);
+    return `<div class="tdRow"><span>${NAME_M[m]}</span><div class="tdBar"><i style="width:${(d/g*100).toFixed(1)}%"></i></div><span class="r">${d >= g - 5 ? '✓ 완료' : (d > 0 ? fmtMin(g-d) + ' 남음' : g/60 + '분')}</span></div>`;
+  }).join('');
+  const q = rtQueue(), started = cfg.rtOrder.split(',').some(m => (dayCache.sec[m]||0) > 5);
+  $('btnToday').textContent = !q.length ? '오늘 훈련 완료 ✓ (더 하기)' : started ? `이어서 하기 · ${NAME_M[q[0]]} ${fmtMin(rtLeft(q[0]))} 남음` : '오늘 훈련 시작';
+}
+function rtStart(){
+  readForm(); dayCache = dayRec();
+  let q = rtQueue();
+  if (!q.length){ for (const m of cfg.rtOrder.split(',')) dayCache.sec[m] = 0; rtSave(); q = rtQueue(); }   // 다 했으면 한 번 더
+  R = { queue: q, i: 0 };
+  cfg.mode = q[0];
+}
+function blockDone(){
+  save(); rtSave();
+  oClear(); uniforms.uA1.value = uniforms.uA2.value = 0;
+  if (R.i + 1 >= R.queue.length){
+    drawText(['오늘 훈련 끝!', '수고했어요', '버튼을 누르면 나가요']); playFb('up');
+    state = 'done'; R.allDone = true; return;
+  }
+  playFb('up');
+  R.breakEnd = performance.now() + cfg.rtBreak*1000; R.breakShown = null;
+  state = 'break';
+}
+function breakText(left){
+  drawText([`${NAME_M[R.queue[R.i]]} 훈련 끝!`, `다음은 ${NAME_M[R.queue[R.i+1]]} 훈련`, '눈을 감고 쉬어요', left > 0 ? `${left}초 뒤 시작 · 버튼 누르면 바로` : '']);
+}
+function nextBlock(){
+  R.i++; cfg.mode = R.queue[R.i];
+  startSession();
+  newTrial();
+}
+// 쉬기: 엄지 스틱 누르기 또는 헤드셋을 벗으면
+function pause(){
+  if (!R || !['fix','stim','post','resp','fb','iti'].includes(state)) return;
+  save(); rtSave();
+  uniforms.uA1.value = uniforms.uA2.value = 0; uniforms.uFbA.value = 0;
+  state = 'paused'; headLock();
+  drawText(['쉬는 중', `${cfg.rtOrder.split(',').map(m => `${NAME_M[m]} ${fmtMin(rtLeft(m))}${rtLeft(m) > 0 ? ' 남음' : ''}`).join(' · ')}`, '버튼을 누르면 이어서 해요', '그만하려면 그냥 나가도 저장돼요']);
+}
+
+// ---------- 시작 ----------
+$('btnPreview').onclick = () => {
+  readForm(); applyCfg(); initAudio();
+  $('setup').style.display = 'none'; $('run').style.display = 'block';
+  $('controls').style.display = 'grid'; $('stop').style.display = '';
+  resize(); startSession(); renderer.setAnimationLoop(loop);
+};
+$('btnToday').onclick = async () => {
+  rtStart(); applyCfg();
+  if (navigator.xr && await navigator.xr.isSessionSupported('immersive-vr').catch(() => false)) return enterVR($('tdHint'));
+  // VR이 아니면 화면에서
+  initAudio();
+  $('setup').style.display = 'none'; $('run').style.display = 'block';
+  $('controls').style.display = 'grid'; $('stop').style.display = '';
+  resize(); startSession(); renderer.setAnimationLoop(loop);
+};
+$('btnVR').onclick = () => { readForm(); applyCfg(); enterVR($('xrMsg')); };
+async function enterVR(msg){
+  msg.textContent = '';
+  if (!navigator.xr){ msg.textContent = '이 브라우저는 VR(WebXR)을 지원하지 않아요. 헤드셋 브라우저에서 이 페이지를 열어 주세요.'; return; }
+  let ok = false; try{ ok = await navigator.xr.isSessionSupported('immersive-vr'); }catch(e){}
+  if (!ok){ msg.textContent = 'VR을 시작할 수 없어요. 헤드셋 브라우저에서 열었는지, 이 페이지가 다른 페이지 안에 들어가 있지 않은지 확인해 주세요.'; return; }
+  initAudio();
+  try{
+    const session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures:['local-floor','hand-tracking'] });
+    xrSession = session;
+    session.addEventListener('end', backToSetup);
+    // 헤드셋을 벗거나 메뉴를 열면 자동으로 쉬기
+    session.addEventListener('visibilitychange', () => { if (session.visibilityState !== 'visible') pause(); });
+    $('setup').style.display = 'none'; $('run').style.display = 'block';
+    $('controls').style.display = 'none'; $('stop').style.display = 'none';
+    await renderer.xr.setSession(session);
+    try{ renderer.xr.setFoveation(0); }catch(e){}
+    startSession(); renderer.setAnimationLoop(loop);
+  }catch(e){ msg.textContent = 'VR 시작 실패: ' + e.message; backToSetup(); }
+}
+
+for (const i of [0,1]){
+  const c = renderer.xr.getController(i);
+  c.addEventListener('connected', e => { c.userData.hand = e.data && e.data.handedness; });
+  c.addEventListener('disconnected', () => { c.userData.hand = null; });
+  c.addEventListener('select',  () => xrInput(c.userData.hand, 'select'));
+  c.addEventListener('squeeze', () => xrInput(c.userData.hand, 'squeeze'));
+  scene.add(c);
+}
+function xrInput(hand, kind){
+  const sources = xrSession ? [...xrSession.inputSources].filter(s => s.handedness === 'left' || s.handedness === 'right') : [];
+  if (sources.length >= 2 && (hand === 'left' || hand === 'right')){
+    if (kind === 'squeeze') press(isTest(cfg.mode) ? 'diff' : (hand === 'left' ? 'gsame' : 'gdiff'));
+    else press(hand === 'left' ? 'same' : 'diff');
+  }
+  else press(kind === 'select' ? 'same' : 'diff');
+}
+// A(X) = 안 보였지만 같음, B(Y) = 안 보였지만 다름 (WebXR은 버튼 이벤트가 없어서 매 프레임 확인)
+const btnPrev = new Map();
+function pollButtons(){
+  if (!xrSession) return;
+  for (const src of xrSession.inputSources){
+    const gp = src.gamepad; if (!gp) continue;
+    const a = !!(gp.buttons[4] && gp.buttons[4].pressed), b = !!(gp.buttons[5] && gp.buttons[5].pressed);
+    const st = !!(gp.buttons[3] && gp.buttons[3].pressed);
+    const prev = btnPrev.get(src) || [false,false,false];
+    if (st && !prev[2]){ if (state === 'paused') press('same'); else pause(); }
+    if (a && !prev[0]) press(isTest(cfg.mode) ? 'diff' : 'gsame');
+    if (b && !prev[1]) press(isTest(cfg.mode) ? 'diff' : 'gdiff');
+    btnPrev.set(src, [a,b,st]);
+  }
+}
+
+$('bSame').onclick = () => press('same');
+$('bDiff').onclick = () => press('diff');
+$('bGS').onclick = () => press('gsame');
+$('bGD').onclick = () => press('gdiff');
+$('stop').onclick = finish;
+addEventListener('keydown', e => {
+  if (state === 'off') return;
+  if (e.key === 'ArrowLeft' || e.key === 'f') press('same');
+  else if (e.key === 'ArrowRight' || e.key === 'j') press('diff');
+  else if (e.key === 'a' && !isTest(cfg.mode)) press('gsame');
+  else if (e.key === 'd' && !isTest(cfg.mode)) press('gdiff');
+  else if (e.key === ' ' && (state === 'ready' || state === 'done')) press('same');
+  else if (e.key === 'Escape') finish();
+  else if (e.key === 'p') pause();
+});
+addEventListener('pagehide', () => { if (S && R && state !== 'off' && !isTest(cfg.mode)) save(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+
+function renderHistory(){
+  const h = store.get('pv_hist', []);
+  if (!h.length){ $('history').textContent = '아직 훈련 기록이 없어요.'; return; }
+  const NAME = { rot:'회전', ori:'방향' };
+  const rows = h.slice(0,12).map(r => {
+    const d = new Date(r.d);
+    return `<tr><td>${d.getMonth()+1}/${d.getDate()}</td><td>${NAME[r.m]||''}</td><td>${r.loc ? fmtLoc(r.loc) : ''}</td><td>${Math.round(r.acc*100)}%${r.gn ? ` (찍어서 ${r.gk}/${r.gn})` : ''}</td><td>${r.lvBest ? `최고 ${r.lvBest}단계` : (r.thr*100).toFixed(1) + '%'}${r.depth != null ? ' · ' + fmtDepth(r.depth) : ''}${r.deep ? ' ⚠' : ''}</td></tr>`;
+  }).join('');
+  $('history').innerHTML = `<table><tr><th>날짜</th><th>훈련</th><th>위치</th><th>정답률</th><th>진하기/깊이</th></tr>${rows}</table><p class="hint">진하기가 낮을수록 더 희미한 줄무늬도 구별한 거예요. ⚠는 가장 진하게 해도 60% 미만이었다는 뜻이에요. 그 위치는 경계 쪽으로 1~2도 옮겨 주세요. 한 위치에서 진하기가 몇 주 동안 낮게 안정되면 경계 찾기 검사를 다시 하고 더 안쪽 점으로 옮기세요.</p>`;
+}
+
+// ---------- 나아진 기록 ----------
+const RANK = { unseen:0, partial:1, seen:2 };
+const md = iso => { const d = new Date(iso); return `${d.getMonth()+1}/${d.getDate()}`; };
+function allTests(){
+  let t = store.get('pv_tests', null);
+  if (!t){   // 예전 버전에서 저장된 마지막 결과 옮기기
+    t = [];
+    if (mapRes) t.push({ kind:'map', ...mapRes });
+    if (fineRes) t.push({ kind:'fine', ...fineRes });
+    t.sort((a,b) => a.date < b.date ? -1 : 1);
+    store.set('pv_tests', t);
+  }
+  return t;
+}
+// 한 점의 처음 결과 (그 점을 처음 검사한 때)
+function firstOf(tests, k){ for (const t of tests) if (t.pts[k]) return t; return null; }
+// 험프리 결과지처럼: 보임 = 흰색, 가끔 = 회색, 안 보임 = 검정 칸. 정밀 검사 점은 작은 칸으로 위에
+function drawGray(svg, test, tests, compare){
+  svg.innerHTML = '';
+  const el = (t,a) => { const e = document.createElementNS(NS,t); for (const k in a) e.setAttribute(k,a[k]); svg.appendChild(e); return e; };
+  const FILL = { seen:'#f4f4f2', partial:'#8d8d8d', unseen:'#161616' };
+  el('circle',{cx:0,cy:0,r:30,fill:'#fff',stroke:'#bbb','stroke-width':0.3});
+  if (!test){ el('text',{x:0,y:1,'text-anchor':'middle','font-size':3.2,fill:'#999'}).textContent = '검사 전'; return { up:[], down:[] }; }
+  const up = [], down = [];
+  // 넓은 검사 점 6×6칸, 정밀 검사 점 2×2칸
+  const cell = test.kind === 'fine' ? 2 : 6;
+  // 정밀 검사를 고르면 그 전 넓은 검사를 바탕으로 깔아 줌
+  if (test.kind === 'fine'){
+    const base = [...tests].reverse().find(t => t.kind === 'map' && t.date <= test.date);
+    if (base) for (const k in base.pts){ const [x,y] = k.split(',').map(Number); el('rect',{x:x-3,y:-y-3,width:6,height:6,fill:FILL[stOf(base,k)],opacity:0.35}); }
+  }
+  for (const k in test.pts){
+    const [x,y] = k.split(',').map(Number), st = stOf(test,k);
+    el('rect',{x:x-cell/2,y:-y-cell/2,width:cell,height:cell,fill:FILL[st]});
+    if (compare){
+      const f = firstOf(tests, k);
+      if (f && f !== test){
+        const d = RANK[st] - RANK[stOf(f,k)];
+        if (d > 0){ up.push({ k, from: stOf(f,k), to: st, d }); el('text',{x,y:-y+1.6,'text-anchor':'middle','font-size':d > 1 ? 4.6 : 3.4,fill:'#16a34a','font-weight':700}).textContent = '▲'; }
+        if (d < 0){ down.push({ k, from: stOf(f,k), to: st }); el('text',{x,y:-y+1.4,'text-anchor':'middle','font-size':3.2,fill:'#ea8a2b','font-weight':700}).textContent = '▼'; }
+      }
+    }
+  }
+  el('line',{x1:-30,y1:0,x2:30,y2:0,stroke:'#555','stroke-width':0.2});
+  el('line',{x1:0,y1:-30,x2:0,y2:30,stroke:'#555','stroke-width':0.2});
+  // 훈련 위치 표시
+  for (const s of sel){ const [x,y] = s.split(',').map(Number); el('circle',{cx:x,cy:-y,r:1.2,fill:'none',stroke:'#2563eb','stroke-width':0.5}); }
+  if (test.blanks && test.fa/test.blanks > 0.2) el('text',{x:-29,y:-26,'font-size':2.6,fill:'#dc2626'}).textContent = '⚠ 믿기 어려운 검사';
+  return { up, down };
+}
+function spark(vals, lo, hi){
+  if (vals.length < 2) return '';
+  const W = 110, H = 44, n = vals.length;
+  const y = v => H - 4 - (Math.max(lo, Math.min(hi, v)) - lo)/(hi - lo || 1)*(H - 8);
+  const pts = vals.map((v,i) => `${(i/(n-1)*(W-6)+3).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const last = pts.split(' ').pop().split(',');
+  return `<svg viewBox="0 0 ${W} ${H}"><polyline points="${pts}" fill="none" stroke="#5fd38a" stroke-width="2" stroke-linejoin="round"/><circle cx="${last[0]}" cy="${last[1]}" r="3" fill="#5fd38a"/></svg>`;
+}
+const ST_NAME = { unseen:'안 보임', partial:'가끔', seen:'보임' };
+function renderRecords(){
+  const tests = allTests();
+  const NAME = { rot:'회전', ori:'방향' };
+  // 1) 검사 지도: 처음 vs 고른 날
+  const pick = $('recPick'), prevVal = pick.value;
+  pick.innerHTML = tests.map((t,i) => `<option value="${i}">${t.kind === 'fine' ? '정밀' : '넓은'} 검사 ${md(t.date)}</option>`).reverse().join('');
+  if (prevVal && +prevVal < tests.length) pick.value = prevVal;
+  const firstMap = tests.find(t => t.kind === 'map') || tests[0] || null;
+  const chosen = tests.length ? tests[+(pick.value || tests.length-1)] : null;
+  $('recFirstDate').textContent = firstMap ? md(firstMap.date) : '';
+  drawGray($('recA'), firstMap, tests, false);
+  const { up, down } = drawGray($('recB'), chosen, tests, true);
+  // 2) 훈련 위치별 카드
+  const hist = store.get('pv_hist', []).slice().reverse();   // 오래된 것부터
+  const groups = {};
+  for (const r of hist){ if (!r.loc) continue; const g = `${r.m}|${r.loc}`; (groups[g] = groups[g] || []).push(r); }
+  const cards = [], log = [];
+  let sigCount = 0;
+  for (const g in groups){
+    const rs = groups[g], [m, ls] = g.split('|'), loc = ls.split(',').map(Number);
+    const a = rs.slice(0,3), b = rs.slice(-3);
+    const avg = (arr,f) => arr.reduce((x,r) => x + f(r), 0) / arr.length;
+    const byLv = rs.some(r => r.lvBest);
+    const lv = rs.map(r => r.lvBest || 0);
+    const lv1 = Math.round(avg(a, r => r.lvBest||0)), lv2 = Math.round(avg(b, r => r.lvBest||0));
+    // 단계를 안 쓰는 모드는 구별한 가장 희미한 진하기(낮을수록 좋음)
+    const th1 = avg(a, r => r.thr||1)*100, th2 = avg(b, r => r.thr||1)*100;
+    const dep1 = a[0].depth, dep2 = b[b.length-1].depth;
+    const enough = rs.length >= 4;   // 앞 3회와 뒤 3회가 겹치지 않을 때만 비교
+    const lvUp = enough && (byLv ? lv2 - lv1 >= 2 : th2 <= th1 * 0.6);
+    const depUp = dep1 != null && dep2 != null && dep2 - dep1 >= 2;
+    if (lvUp || depUp) sigCount++;
+    const pct = v => v < 10 ? v.toFixed(1) : Math.round(v);
+    const main = byLv
+      ? `<span class="${lv2 > lv1 ? 'up' : 'flat'}">${lv1}단계 → ${lv2}단계</span>`
+      : `<span class="${th2 < th1 ? 'up' : 'flat'}">진하기 ${pct(th1)}% → ${pct(th2)}%</span>`;
+    const tags = (lvUp ? '<span class="tag">좋아졌어요</span>' : '') + (depUp ? '<span class="tag">경계가 넓어짐</span>' : '');
+    cards.push(`<div class="card"><div class="t">${fmtLoc(loc)} · ${NAME[m]||''} · ${rs.length}회</div>${spark(byLv ? lv : rs.map(r => -Math.log10(r.thr||1)), byLv ? 1 : 0, byLv ? 8 : 1.7)}
+      <div class="big">${main}</div>
+      <div class="sub">${dep2 != null ? `깊이 ${fmtDepth(dep1||0)} → ${fmtDepth(dep2)}` : ''}${tags}</div></div>`);
+    // 기록: 단계 최고 기록을 처음 넘은 날
+    let best = 0;
+    let bd = rs[0].depth || 0;
+    for (const r of rs) if (r.depth != null && Math.floor(r.depth) > Math.floor(bd)){ bd = r.depth; log.push({ d: r.d, t: `${fmtLoc(loc)} ${NAME[m]} 안쪽으로 ${fmtDepth(r.depth)} 이동` }); }
+    for (const r of rs) if ((r.lvBest||0) > best){ if (best) log.push({ d: r.d, t: `${fmtLoc(loc)} ${NAME[m]} ${r.lvBest}단계 처음 도달` }); best = r.lvBest; }
+  }
+  // 검사에서 좋아진 점
+  const firstSeen = {};
+  for (const t of tests) for (const k in t.pts){
+    if (!firstSeen[k]){ firstSeen[k] = stOf(t,k); continue; }
+    const from = firstSeen[k], to = stOf(t,k);
+    if (RANK[to] > RANK[from]){ (t._up = t._up || []).push(`${fmtLoc(k.split(',').map(Number))} ${ST_NAME[from]}→${ST_NAME[to]}`); firstSeen[k] = to; }
+  }
+  // 검사 한 번에 한 줄로 묶기
+  for (const t of tests) if (t._up){
+    const more = t._up.length > 2 ? ` 외 ${t._up.length - 2}곳` : '';
+    log.push({ d: t.date, t: `검사에서 ${t._up.length}곳 더 잘 보임 · ${t._up.slice(0,2).join(', ')}${more}` });
+    delete t._up;
+  }
+  // 다른 경계 문제: 앞쪽 절반과 뒤쪽 절반을 비교해서 확실히 오른 곳
+  // (진하기는 주 위치를 따라 점점 희미해지므로, 맞힌 비율이 오르면 진짜로 좋아진 것)
+  const oth = store.get('pv_oth', []), byK = {};
+  for (const r of oth) (byK[r.k] = byK[r.k] || []).push(r);
+  const selfUp = [];
+  for (const k in byK){
+    const rs = byK[k].sort((a,b) => a.d < b.d ? -1 : 1);
+    const tot = rs.reduce((x,r) => x + r.n, 0); if (tot < 40) continue;
+    let acc = 0, i = 0; while (i < rs.length && acc < tot/2) acc += rs[i++].n;
+    const A = rs.slice(0,i), B = rs.slice(i);
+    const sum = (arr,f) => arr.reduce((x,r) => x + f(r), 0);
+    const h1 = sum(A,r=>r.h), n1 = sum(A,r=>r.n), h2 = sum(B,r=>r.h), n2 = sum(B,r=>r.n);
+    if (n1 < 20 || n2 < 20) continue;
+    const p1 = h1/n1, p2 = h2/n2, pp = (h1+h2)/(n1+n2), se = Math.sqrt(pp*(1-pp)*(1/n1+1/n2));
+    if (p2 - p1 >= 0.15 && se > 0 && (p2-p1)/se > 1.645){
+      selfUp.push(k);
+      log.push({ d: B[B.length-1].d, t: `${fmtLoc(k.split(',').map(Number))} 훈련 안 한 경계인데 혼자 좋아지는 중 · 맞힘 ${Math.round(p1*100)}% → ${Math.round(p2*100)}%` });
+    }
+  }
+  // 3) 맨 위 큰 숫자
+  const badges = [];
+  badges.push(up.length ? `<div class="badge"><b>▲ ${up.length}곳</b><span>처음 검사보다 잘 보이는 점</span></div>` : `<div class="badge none"><b>–</b><span>검사를 2번 이상 하면 비교돼요</span></div>`);
+  badges.push(sigCount ? `<div class="badge"><b>${sigCount}곳</b><span>단계나 깊이가 확실히 오른 위치</span></div>` : `<div class="badge none"><b>–</b><span>위치마다 4회 이상 하면 비교돼요</span></div>`);
+  if (selfUp.length) badges.push(`<div class="badge"><b>${selfUp.length}곳</b><span>훈련 안 했는데 혼자 좋아지는 경계</span></div>`);
+  $('recBadges').innerHTML = badges.join('');
+  $('recCards').innerHTML = cards.join('') || '<p class="hint">아직 훈련 기록이 없어요.</p>';
+  log.sort((x,y) => x.d < y.d ? 1 : -1);
+  $('recLog').innerHTML = log.length ? log.slice(0,15).map(e => `<div><span class="d">${md(e.d)}</span>▲ ${e.t}</div>`).join('') : '';
+}
+$('recPick').addEventListener('change', renderRecords);
+
+fillForm(); renderHistory(); renderRecords(); renderToday();
+['rtOrder','rtOri','rtRot','rtBreak'].forEach(k => $(k).addEventListener('change', () => { readForm(); renderToday(); }));
+}
+</script>
+</body>
+</html>
