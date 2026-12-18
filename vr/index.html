@@ -883,7 +883,7 @@ function update(){
     if (el >= dur){
       uniforms.uFbA.value = 0;
       const doneN = isTest(cfg.mode) ? S.i : S.n;
-      if (R && !isTest(cfg.mode) && S.n && S.n % 10 === 0) save();   // 10문제마다 저장 (갑자기 나가도 남게)
+      if (!isTest(cfg.mode) && S.n && S.n % 10 === 0) save();   // 10문제마다 저장 (갑자기 나가도 남게)
       if (R && rtLeft(cfg.mode) <= 0) blockDone(); else if (doneN >= total()) showDone(); else if (isTest(cfg.mode)) newTrial(); else { state = 'iti'; t0 = now; if (S.msg){ drawText([S.msg]); if (S.up) playFb('up'); S.msg = ''; S.up = false; } }
     }
   }
@@ -899,7 +899,7 @@ function save(){
     S.saved = true; return;
   }
   if (S.n < (R ? 5 : 10)) return;   // 오늘 훈련은 이어 하다 보면 짧은 조각이 생겨서 5문제부터 저장
-  if (!R) S.saved = true;     // 오늘 훈련은 10문제마다 다시 저장 (같은 회차 기록은 덮어씀)
+  // 훈련은 10문제마다, 쉴 때, 나갈 때 다시 저장 (같은 회차 기록은 덮어씀)
   const sid = S.start.toISOString();
   const hist = store.get('pv_hist', []).filter(r => !(r.d === sid && r.m === cfg.mode));
   for (const l of S.locs){
@@ -950,7 +950,7 @@ function finish(){
   backToSetup();
 }
 function backToSetup(){
-  if (S && R && !isTest(cfg.mode)) save();   // 헤드셋 버튼으로 나가도 저장
+  if (S && S.start && !isTest(cfg.mode)) save();   // 헤드셋 메뉴로 나가거나 그냥 벗어도 저장
   if (R){ rtSave(); R = null; readForm(); }            // 오늘 훈련 끝나면 원래 설정으로
   renderer.setAnimationLoop(null);
   state = 'off'; xrSession = null;
@@ -1015,7 +1015,8 @@ function nextBlock(){
 // 쉬기: 엄지 스틱 누르기 또는 헤드셋을 벗으면
 function pause(){
   if (!S || !['fix','stim','post','resp','fb','iti'].includes(state)) return;
-  if (R){ save(); rtSave(); }
+  if (!isTest(cfg.mode)) save();
+  if (R) rtSave();
   uniforms.uA1.value = uniforms.uA2.value = 0; uniforms.uFbA.value = 0;
   state = 'paused'; headLock();
   const left = R ? cfg.rtOrder.split(',').map(m => `${NAME_M[m]} ${fmtMin(rtLeft(m))}${rtLeft(m) > 0 ? ' 남음' : ''}`).join(' · ') : '';
@@ -1147,7 +1148,7 @@ addEventListener('keydown', e => {
   else if (e.key === 'Escape') finish();
   else if (e.key === 'p') pause();
 });
-addEventListener('pagehide', () => { if (S && R && state !== 'off' && !isTest(cfg.mode)) save(); });
+addEventListener('pagehide', () => { if (S && S.start && state !== 'off' && !isTest(cfg.mode)) save(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 
 function renderHistory(){
