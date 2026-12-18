@@ -154,6 +154,9 @@ button{font:inherit;border:0;border-radius:12px;padding:13px 14px;cursor:pointer
   <fieldset>
     <legend>공통</legend>
     <label class="row">십자가 보는 시간 (ms)<input type="number" id="fixMs" step="100" min="300"></label>
+    <label class="row">십자가 위치 보정 좌우 (도, + 오른쪽)<input type="number" id="offY" step="0.5" min="-20" max="20"></label>
+    <label class="row">십자가 위치 보정 상하 (도, + 위)<input type="number" id="offP" step="0.5" min="-20" max="20"></label>
+    <p class="hint">VR 시작 화면에서 엄지 스틱을 밀어서 십자가를 편한 정면에 맞추면 여기 저절로 저장돼요.</p>
     <label class="row">화면 창 크기 (도)<input type="number" id="panelDeg" step="5" min="40" max="100"></label>
     <label class="row">헤드셋에서 보이는 최대 각도<input type="number" id="fovMax" step="1" min="15" max="50"></label>
     <p class="hint">"기기 시야 확인"에서 십자가를 본 채로 끝까지 보인 고리 숫자를 넣어 주세요. 그보다 바깥 검사 점은 빼고 검사해요. 안경을 쓰면 보이는 범위가 줄 수 있으니 훈련 때와 같은 상태로 확인하세요.</p>
@@ -223,8 +226,8 @@ const inFov = ([x,y]) => Math.hypot(x,y) + MAP_DIAM/2 <= (parseFloat(document.ge
 // ---------- 설정 ----------
 const DEF = { mode:'map', borderX:3, borderY:-9, borderDiam:5, centerDiam:1.5, ori:'v', tf:4, shape:'sq',
   borderBars:5, centerBars:4, oriBorderBars:4, oriCenterBars:4, barMix:true, stimMs:200, fixMs:1800, trials:80, startC:100,
-  resume:true, bonusR:0.2, otherR:0.05, rtOrder:'ori,rot', rtOri:15, rtRot:15, rtBreak:60, adapt:true, adaptC:5, adaptLv:7, levels:true, smooth:true, autoSize:true, noSpill:true, lock:'trial', hands:'one', headCheck:true, panelDeg:70, fovMax:30, sound:true };
-const NUM = ['borderX','borderY','borderDiam','centerDiam','tf','borderBars','centerBars','adaptC','stimMs','fixMs','trials','startC','panelDeg','fovMax'];
+  resume:true, bonusR:0.2, otherR:0.05, rtOrder:'ori,rot', rtOri:15, rtRot:15, rtBreak:60, adapt:true, adaptC:5, adaptLv:7, levels:true, smooth:true, autoSize:true, noSpill:true, lock:'trial', hands:'one', offY:0, offP:0, headCheck:true, panelDeg:70, fovMax:30, sound:true };
+const NUM = ['borderX','borderY','borderDiam','centerDiam','tf','borderBars','centerBars','adaptC','stimMs','fixMs','trials','startC','panelDeg','fovMax','offY','offP'];
 const CHK = ['resume','adapt','smooth','levels','sound','autoSize','headCheck','barMix','noSpill'];
 let cfg = Object.assign({}, DEF, store.get('pv_cfg10', {}));
 const SEL_MAX = 3;   // 주 위치는 3곳까지 (추천 1~2곳)
@@ -523,11 +526,14 @@ const overMesh = new THREE.Mesh(plane, overMat);
 overMesh.position.z = -D + 0.001; overMesh.renderOrder = 1;
 holder.add(overMesh);
 const anchorQ = new THREE.Quaternion();
-function headLock(){ scene.remove(holder); camera.add(holder); holder.position.set(0,0,0); holder.quaternion.identity(); }
+// 십자가 위치 보정: 헤드셋 정면과 편하게 보는 정면이 다를 때 (헤드셋이 얼굴에 기울어 앉는 등) 창 전체를 돌림
+const offQ = new THREE.Quaternion(), offE = new THREE.Euler(0, 0, 0, 'YXZ');
+function setOff(){ offE.set((cfg.offP||0)*Math.PI/180, -(cfg.offY||0)*Math.PI/180, 0); offQ.setFromEuler(offE); }
+function headLock(){ scene.remove(holder); camera.add(holder); holder.position.set(0,0,0); setOff(); holder.quaternion.copy(offQ); }
 function worldLock(){
   // 지금 보고 있는 방향 그대로 그 자리에 고정
   camera.remove(holder); scene.add(holder);
-  holder.position.copy(camera.position); holder.quaternion.copy(camera.quaternion);
+  setOff(); holder.position.copy(camera.position); holder.quaternion.copy(camera.quaternion).multiply(offQ);
   anchorQ.copy(camera.quaternion);
 }
 function headDev(){ return holder.parent === scene ? 2*Math.acos(Math.min(1, Math.abs(anchorQ.dot(camera.quaternion))))*180/Math.PI : 0; }
@@ -746,7 +752,7 @@ function startSession(){
     }
   }
   const [a,b] = labels();
-  drawText([R ? `오늘 훈련 · ${R.queue.map(m => NAME_M[m]).join(' → ')}` : '', '준비되면 버튼을 누르세요', xrSession ? `왼손 = ${a} · 오른손 = ${b}` : `${a} / ${b} 버튼`, '십자가만 보세요'].filter(Boolean));
+  drawText([R ? `오늘 훈련 · ${R.queue.map(m => NAME_M[m]).join(' → ')}` : '', '준비되면 버튼을 누르세요', xrSession ? (cfg.hands === 'two' ? `왼손 = ${a} · 오른손 = ${b}` : `검지 = ${a} · 중지 = ${b}`) : `${a} / ${b} 버튼`, '십자가만 보세요', xrSession ? '십자가가 정면이 아니면 엄지 스틱으로 옮기세요' : ''].filter(Boolean));
   $('bSame').textContent = a; $('bDiff').textContent = b;
   $('bGS').style.display = $('bGD').style.display = isTest(cfg.mode) ? 'none' : '';
   state = 'ready';
@@ -1071,6 +1077,7 @@ function xrInput(hand, kind){
 }
 // A(X) = 안 보였지만 같음, B(Y) = 안 보였지만 다름 (WebXR은 버튼 이벤트가 없어서 매 프레임 확인)
 const btnPrev = new Map();
+let lastAdj = 0, adjDirty = false, adjT = 0;
 // 한 손 모드: 검지 짧게 = 같음, 중지 짧게 = 다름, 길게(0.6초) 누르면 "안 보였지만" 같음/다름 (진동으로 알려 줌)
 const HOLD_MS = 600, holdSt = new Map();
 function buzz(gp){ try { const h = gp.hapticActuators && gp.hapticActuators[0]; if (h && h.pulse) h.pulse(0.6, 80); else if (gp.vibrationActuator) gp.vibrationActuator.playEffect('dual-rumble', { duration: 80, strongMagnitude: .6 }); } catch(e){} }
@@ -1087,9 +1094,21 @@ function pollOneHand(src, gp, now){
 function pollButtons(){
   if (!xrSession) return;
   const now = performance.now();
+  if (adjDirty && now - adjT > 300){   // 보정값 저장 (다른 설정은 건드리지 않음)
+    adjDirty = false; const c = store.get('pv_cfg10', {}); c.offY = cfg.offY; c.offP = cfg.offP; store.set('pv_cfg10', c);
+    $('offY').value = cfg.offY.toFixed(1); $('offP').value = cfg.offP.toFixed(1);
+  }
   for (const src of xrSession.inputSources){
     const gp = src.gamepad; if (!gp) continue;
     if (cfg.hands !== 'two') pollOneHand(src, gp, now);
+    if ((state === 'ready' || state === 'paused' || state === 'fovshow') && gp.axes && gp.axes.length >= 4){
+      const ax = gp.axes[2], ay = gp.axes[3], dt = Math.min(0.1, (now - (lastAdj || now))/1000);
+      if (Math.abs(ax) > 0.3 || Math.abs(ay) > 0.3){
+        cfg.offY = Math.max(-20, Math.min(20, (cfg.offY||0) + (Math.abs(ax) > 0.3 ? ax : 0)*8*dt));
+        cfg.offP = Math.max(-20, Math.min(20, (cfg.offP||0) - (Math.abs(ay) > 0.3 ? ay : 0)*8*dt));   // 스틱 위로 = 십자가 위로
+        setOff(); holder.quaternion.copy(offQ); adjDirty = true; adjT = now;
+      }
+    }
     const a = !!(gp.buttons[4] && gp.buttons[4].pressed), b = !!(gp.buttons[5] && gp.buttons[5].pressed);
     const st = !!(gp.buttons[3] && gp.buttons[3].pressed);
     const prev = btnPrev.get(src) || [false,false,false];
@@ -1098,6 +1117,7 @@ function pollButtons(){
     if (b && !prev[1]) press(isTest(cfg.mode) ? 'diff' : 'gdiff');
     btnPrev.set(src, [a,b,st]);
   }
+  lastAdj = now;
 }
 
 $('bSame').onclick = () => press('same');
