@@ -157,6 +157,7 @@ button{font:inherit;border:0;border-radius:12px;padding:13px 14px;cursor:pointer
     <label class="row">화면 창 크기 (도)<input type="number" id="panelDeg" step="5" min="40" max="100"></label>
     <label class="row">헤드셋에서 보이는 최대 각도<input type="number" id="fovMax" step="1" min="15" max="50"></label>
     <p class="hint">"기기 시야 확인"에서 십자가를 본 채로 끝까지 보인 고리 숫자를 넣어 주세요. 그보다 바깥 검사 점은 빼고 검사해요. 안경을 쓰면 보이는 범위가 줄 수 있으니 훈련 때와 같은 상태로 확인하세요.</p>
+    <label class="row">컨트롤러<select id="hands"><option value="one">한 손 (검지·중지·A·B)</option><option value="two">양손 (왼손 = 같음, 오른손 = 다름)</option></select></label>
     <label class="row">화면 고정 방식<select id="lock"><option value="trial">문제마다 다시 맞춤 (추천)</option><option value="head">머리에 붙어서 따라옴</option><option value="world">시작할 때 한 번 고정 (예전)</option></select></label>
     <p class="hint">문제마다 다시 맞춤: 십자가가 뜰 때마다 지금 머리 방향에 창을 다시 맞추고, 그 문제 동안만 고정해요. 하다 보면 창이 점점 한쪽으로 가는 일이 없어요.<br>시작할 때 한 번 고정: 예전 프로그램 방식이에요.</p>
     <label class="row">고개 움직이면 멈추기<input type="checkbox" id="headCheck"></label>
@@ -222,7 +223,7 @@ const inFov = ([x,y]) => Math.hypot(x,y) + MAP_DIAM/2 <= (parseFloat(document.ge
 // ---------- 설정 ----------
 const DEF = { mode:'map', borderX:3, borderY:-9, borderDiam:5, centerDiam:1.5, ori:'v', tf:4, shape:'sq',
   borderBars:5, centerBars:4, oriBorderBars:4, oriCenterBars:4, barMix:true, stimMs:200, fixMs:1800, trials:80, startC:100,
-  resume:true, bonusR:0.2, otherR:0.05, rtOrder:'ori,rot', rtOri:15, rtRot:15, rtBreak:60, adapt:true, adaptC:5, adaptLv:7, levels:true, smooth:true, autoSize:true, noSpill:true, lock:'trial', headCheck:true, panelDeg:70, fovMax:30, sound:true };
+  resume:true, bonusR:0.2, otherR:0.05, rtOrder:'ori,rot', rtOri:15, rtRot:15, rtBreak:60, adapt:true, adaptC:5, adaptLv:7, levels:true, smooth:true, autoSize:true, noSpill:true, lock:'trial', hands:'one', headCheck:true, panelDeg:70, fovMax:30, sound:true };
 const NUM = ['borderX','borderY','borderDiam','centerDiam','tf','borderBars','centerBars','adaptC','stimMs','fixMs','trials','startC','panelDeg','fovMax'];
 const CHK = ['resume','adapt','smooth','levels','sound','autoSize','headCheck','barMix','noSpill'];
 let cfg = Object.assign({}, DEF, store.get('pv_cfg10', {}));
@@ -233,7 +234,7 @@ let mapRes = store.get('pv_map', null);      // {date, pts:{k:[seen,shown]}, fa,
 function fillForm(){
   for (const k of NUM) $(k).value = cfg[k];
   for (const k of CHK) $(k).checked = cfg[k];
-  $('ori').value = cfg.ori; $('mode').value = cfg.mode; $('shape').value = cfg.shape; $('bonusR').value = String(cfg.bonusR); $('rtOrder').value = cfg.rtOrder; $('rtOri').value = cfg.rtOri; $('rtRot').value = cfg.rtRot; $('rtBreak').value = cfg.rtBreak; $('otherR').value = String(cfg.otherR); $('adaptLv').value = String(cfg.adaptLv); lvUI(); $('lock').value = cfg.lock;
+  $('ori').value = cfg.ori; $('mode').value = cfg.mode; $('shape').value = cfg.shape; $('bonusR').value = String(cfg.bonusR); $('rtOrder').value = cfg.rtOrder; $('rtOri').value = cfg.rtOri; $('rtRot').value = cfg.rtRot; $('rtBreak').value = cfg.rtBreak; $('otherR').value = String(cfg.otherR); $('adaptLv').value = String(cfg.adaptLv); lvUI(); $('lock').value = cfg.lock; $('hands').value = cfg.hands;
   curMode = cfg.mode; loadBars(curMode);
   modeUI(); drawMap(); checkPos(); sizeUI();
 }
@@ -279,7 +280,7 @@ function readForm(){
   cfg.trials = Math.max(10, Math.round(cfg.trials));
   cfg.startC = Math.min(100, Math.max(0.5, cfg.startC));
   cfg.panelDeg = Math.min(100, Math.max(40, cfg.panelDeg));
-  cfg.ori = $('ori').value; cfg.mode = $('mode').value; cfg.shape = $('shape').value; cfg.bonusR = parseFloat($('bonusR').value) || 0; cfg.rtOrder = $('rtOrder').value; cfg.rtOri = Math.max(1, parseFloat($('rtOri').value) || 15); cfg.rtRot = Math.max(1, parseFloat($('rtRot').value) || 15); cfg.rtBreak = Math.max(0, parseFloat($('rtBreak').value) || 0); cfg.otherR = parseFloat($('otherR').value) || 0; cfg.adaptLv = parseInt($('adaptLv').value) || 7; cfg.lock = $('lock').value;
+  cfg.ori = $('ori').value; cfg.mode = $('mode').value; cfg.shape = $('shape').value; cfg.bonusR = parseFloat($('bonusR').value) || 0; cfg.rtOrder = $('rtOrder').value; cfg.rtOri = Math.max(1, parseFloat($('rtOri').value) || 15); cfg.rtRot = Math.max(1, parseFloat($('rtRot').value) || 15); cfg.rtBreak = Math.max(0, parseFloat($('rtBreak').value) || 0); cfg.otherR = parseFloat($('otherR').value) || 0; cfg.adaptLv = parseInt($('adaptLv').value) || 7; cfg.lock = $('lock').value; cfg.hands = $('hands').value;
   store.set('pv_cfg10', cfg);
 }
 function locations(){
@@ -302,12 +303,14 @@ function modeUI(){
     : '켜면 경계 줄무늬 한 변 = 십자가까지 거리의 70%, 중앙 줄무늬 = 경계의 33%로 맞춰요. 예전 프로그램 영상과 같은 비율이에요.';
   $('oriRow').style.display = $('tfRow').style.display = m === 'rot' ? '' : 'none';
   $('barMixRow').style.display = m === 'ori' ? '' : 'none';
+  const two = $('hands').value === 'two';
   $('ctlHint').innerHTML = isTest(m)
-    ? 'VR 조작: 왼손 트리거 = 보였음, 오른손 트리거 = 안 보였음 (컨트롤러가 하나면 트리거 = 보였음, 그립 = 안 보였음).<br>화면 조작: 아래 버튼, 또는 키보드 ← / →.'
-    : 'VR 조작: 왼손 트리거 = 같음, 오른손 트리거 = 다름, 왼손 그립(옆 버튼) = 안 보였지만 같음, 오른손 그립 = 안 보였지만 다름. 컨트롤러가 하나면 트리거 = 같음, 그립 = 다름, A(X) = 안 보였지만 같음, B(Y) = 안 보였지만 다름.<br>쉬기: 엄지 스틱을 꾹 누르거나 헤드셋을 벗으면 멈추고, 아무 버튼이나 누르면 이어서 해요.<br>화면 조작: 아래 버튼, 또는 키보드 ← 같음 / → 다름 / A 안 보였지만 같음 / D 안 보였지만 다름.<br>"안 보였지만"으로 찍은 답은 정답률에서 빠지고 따로 기록돼요. 틀려도 빨간 피드백이 나오지 않아요.';
+    ? (two ? 'VR 조작: 왼손 트리거 = 보였음, 오른손 트리거(또는 아무 다른 버튼) = 안 보였음.' : 'VR 조작 (한 손): 검지(트리거) = 보였음, 중지(그립)·A·B = 안 보였음.') + '<br>화면 조작: 아래 버튼, 또는 키보드 ← / →.'
+    : (two ? 'VR 조작: 왼손 트리거 = 같음, 오른손 트리거 = 다름, 왼손 그립 = 안 보였지만 같음, 오른손 그립 = 안 보였지만 다름.' : 'VR 조작 (한 손): 검지(트리거) = 같음, 중지(그립) = 다름, A(X) = 안 보였지만 같음, B(Y) = 안 보였지만 다름.') + '<br>쉬기: 엄지 스틱을 꾹 누르거나 헤드셋을 벗으면 멈추고, 아무 버튼이나 누르면 이어서 해요.<br>화면 조작: 아래 버튼, 또는 키보드 ← 같음 / → 다름 / A 안 보였지만 같음 / D 안 보였지만 다름.<br>"안 보였지만"으로 찍은 답은 정답률에서 빠지고 따로 기록돼요. 틀려도 빨간 피드백이 나오지 않아요.';
   checkPos();
 }
 $('mode').addEventListener('change', () => { saveBars(curMode); curMode = $('mode').value; loadBars(curMode); modeUI(); drawMap(); });
+$('hands').addEventListener('change', modeUI);
 function checkPos(){
   const half = (parseFloat($('panelDeg').value)||70)/2;
   const m = $('mode').value, msgs = [];
@@ -1059,7 +1062,7 @@ for (const i of [0,1]){
 }
 function xrInput(hand, kind){
   const sources = xrSession ? [...xrSession.inputSources].filter(s => s.handedness === 'left' || s.handedness === 'right') : [];
-  if (sources.length >= 2 && (hand === 'left' || hand === 'right')){
+  if (cfg.hands === 'two' && sources.length >= 2 && (hand === 'left' || hand === 'right')){
     if (kind === 'squeeze') press(isTest(cfg.mode) ? 'diff' : (hand === 'left' ? 'gsame' : 'gdiff'));
     else press(hand === 'left' ? 'same' : 'diff');
   }
