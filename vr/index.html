@@ -161,8 +161,8 @@ button{font:inherit;border:0;border-radius:12px;padding:13px 14px;cursor:pointer
     <label class="row">헤드셋에서 보이는 최대 각도<input type="number" id="fovMax" step="1" min="15" max="50"></label>
     <p class="hint">"기기 시야 확인"에서 십자가를 본 채로 끝까지 보인 고리 숫자를 넣어 주세요. 그보다 바깥 검사 점은 빼고 검사해요. 안경을 쓰면 보이는 범위가 줄 수 있으니 훈련 때와 같은 상태로 확인하세요.</p>
     <label class="row">컨트롤러<select id="hands"><option value="one">한 손 (검지·중지·A·B)</option><option value="two">양손 (왼손 = 같음, 오른손 = 다름)</option></select></label>
-    <label class="row">화면 고정 방식<select id="lock"><option value="trial">문제마다 다시 맞춤 (추천)</option><option value="head">머리에 붙어서 따라옴</option><option value="world">시작할 때 한 번 고정 (예전)</option></select></label>
-    <p class="hint">문제마다 다시 맞춤: 십자가가 뜰 때마다 지금 머리 방향에 창을 다시 맞추고, 그 문제 동안만 고정해요. 하다 보면 창이 점점 한쪽으로 가는 일이 없어요.<br>시작할 때 한 번 고정: 예전 프로그램 방식이에요.</p>
+    <label class="row">화면 고정 방식<select id="lock"><option value="trial">고정, 많이 벗어나면 다시 맞춤 (추천)</option><option value="head">머리에 붙어서 따라옴</option><option value="world">시작할 때 한 번 고정 (예전)</option></select></label>
+    <p class="hint">고정, 많이 벗어나면 다시 맞춤: 창은 그 자리에 고정되어 있고, 고개가 4도 넘게 벗어난 채로 다음 문제가 시작될 때만 지금 머리 방향에 다시 맞춰요. 조금 움직일 때마다 창이 옮겨 가지 않고, 하다 보면 창이 점점 한쪽으로 가는 일도 없어요.<br>시작할 때 한 번 고정: 예전 프로그램 방식이에요.</p>
     <label class="row">고개 움직이면 멈추기<input type="checkbox" id="headCheck"></label>
     <p class="hint">켜면 십자가를 보는 동안 고개가 4도 넘게 움직였을 때 십자가가 빨개지고, 고개를 되돌릴 때까지 줄무늬를 보여주지 않아요. "머리에 붙어서 따라옴"에서는 동작하지 않아요.</p>
     <label class="row">소리<input type="checkbox" id="sound"></label>
@@ -784,7 +784,8 @@ function startSession(){
 }
 function total(){ return isTest(cfg.mode) ? S.list.length : R ? Infinity : cfg.trials; }
 function newTrial(){
-  if (xrSession && cfg.lock === 'trial'){ worldLock(); crossWarn = false; }   // 십자가가 뜰 때마다 지금 머리 방향에 다시 맞춤
+  // 고정해 두고, 고개가 4도 넘게 벗어났을 때만 지금 머리 방향에 다시 맞춤 (조금 움직일 때마다 창이 옮겨 가지 않게)
+  if (xrSession && cfg.lock === 'trial' && (holder.parent !== scene || headDev() > 4)){ worldLock(); crossWarn = false; }
   const fix = cfg.fixMs;
   if (isTest(cfg.mode)){
     const p = S.list[S.i];
