@@ -96,6 +96,7 @@ button{font:inherit;border:0;border-radius:12px;padding:13px 14px;cursor:pointer
       <option value="map">경계 찾기 검사 (넓게, 6도 간격)</option>
       <option value="fine">정밀 검사 (훈련 위치 주변, 2도 간격)</option>
       <option value="fov">기기 시야 확인 (보호자가 먼저)</option>
+      <option value="lv">단계 밝기 보기 (1~8단계)</option>
       <option value="rot">회전 훈련 (움직임 비교)</option>
       <option value="ori">방향 훈련 (가로/세로 비교)</option></select></label>
     <p class="hint" id="modeHint"></p>
@@ -298,7 +299,8 @@ function modeUI(){
     fov:'헤드셋으로 보이는 범위를 재요. 십자가를 본 채로, 오른쪽과 아래쪽에서 끝까지 보이는 고리 숫자를 확인하세요. 시력이 정상인 보호자가 먼저 해 보고, 지은 님은 잘 보이는 왼쪽·위쪽으로 확인하면 돼요. 버튼을 누르면 끝나요.',
     fine:'고른 훈련 위치 주변(없으면 넓은 검사의 경계 후보 2곳)을 2도 간격으로 촘촘히 재요. 위치 하나에 25곳, 약 3분씩 걸려요. 결과는 지도에 작은 점으로 나와요.',
     rot:'두 줄무늬가 같은 쪽으로 흘러갔는지 고르기',
-    ori:'두 줄무늬가 둘 다 가로줄(또는 둘 다 세로줄)이었는지 고르기'}[m];
+    ori:'두 줄무늬가 둘 다 가로줄(또는 둘 다 세로줄)이었는지 고르기',
+    lv:'훈련 위치에 줄무늬를 계속 띄워 두고 1~8단계 밝기를 차례로 봐요. 검지 = 다음 단계, 중지 = 이전 단계, 8단계 다음은 회전↔가로세로가 바뀌어요. 엄지 스틱 = 나가기.'}[m];
   $('trainSet').style.display = (isTest(m) || m === 'fov') ? 'none' : '';
   $('autoHint').textContent = m === 'ori'
     ? '켜면 경계 줄무늬 한 변 = 십자가까지 거리의 70%, 중앙 줄무늬 = 경계의 33%로 맞춰요. 예전 프로그램 영상과 같은 비율이에요.'
@@ -751,10 +753,32 @@ function otherBorders(locs){
   return pts.filter(([x,y,st]) => (st === 'partial' || (st === 'unseen' && isSeen(x,y))) && inFov([x,y])
     && locs.every(l => Math.hypot(l[0]-x, l[1]-y) > 5)).map(([x,y]) => [x,y]);
 }
+// 단계 밝기 보기: 훈련 위치에 줄무늬를 계속 띄워 둠
+function lvShow(){
+  const t = S.type, loc = locations()[0];
+  const sz = locations().map(l => trainSizes(l, t, false));
+  centerFix = cfg.autoSize ? Math.min(...sz.map(z => z[1])) : cfg.centerDiam;
+  crossDeg = Math.min(6, Math.max(1.5, 1.8*centerFix));
+  const [bk, ck] = barKeys(t);
+  uniforms.uC2.value.set(loc[0], loc[1]);
+  S.p2 = setPatch(2, sz[0][0], cfg[bk]); S.p1 = setPatch(1, centerFix, cfg[ck]);
+  uniforms.uO1.value = uniforms.uO2.value = (t === 'rot' && cfg.ori === 'h') ? Math.PI/2 : 0;
+  uniforms.uPh1.value = S.p1; uniforms.uPh2.value = S.p2;
+  uniforms.uA1.value = uniforms.uA2.value = LV[S.lv-1];
+  S.t0 = performance.now();
+  // 글은 줄무늬 반대쪽(위/아래)에
+  drawCross();
+  const fs = degPx(2.2), c = N/2, sgn = loc[1] > 0 ? 1 : -1, y0 = c + sgn*degPx(12);
+  octx.fillStyle = '#1c1c1c'; octx.textAlign = 'center'; octx.textBaseline = 'middle';
+  [[`${NAME_M[t]} · ${S.lv}단계 (진하기 ${Math.round(LV[S.lv-1]*100)}%)`, 1, true], ['검지 = 다음 단계 · 중지 = 이전 단계', 0.75], ['엄지 스틱 = 나가기', 0.75]]
+    .forEach(([txt, k, b], i) => { octx.font = `${b ? 'bold ' : ''}${Math.round(fs*k)}px sans-serif`; octx.fillText(txt, c, y0 + sgn*i*fs*1.3); });
+  otex.needsUpdate = true;
+}
 function startSession(){
   uniforms.uA1.value = uniforms.uA2.value = 0; uniforms.uFbA.value = 0;
   headLock(); crossWarn = false;   // 시작 안내는 머리를 따라옴, 시작 버튼을 누르면 고정
   if (cfg.mode === 'fov'){ S = { saved:true }; drawRings(); state = 'fovshow'; return; }
+  if (cfg.mode === 'lv'){ S = { saved:true, lv:1, type:'ori' }; if (xrSession && cfg.lock !== 'head') worldLock(); lvShow(); state = 'lvshow'; return; }
   if (isTest(cfg.mode)) crossDeg = 2;
   else {
     // 예전 프로그램(녹화본): 위치가 여러 곳이어도 가운데 줄무늬와 십자가 크기는 늘 같았음.
@@ -845,6 +869,11 @@ function newTrial(){
 }
 function press(ans){
   if (state === 'fovshow'){ finish(); return; }
+  if (state === 'lvshow'){
+    if (ans === 'same' || ans === 'gsame'){ if (++S.lv > 8){ S.lv = 1; S.type = S.type === 'ori' ? 'rot' : 'ori'; } }
+    else { if (--S.lv < 1){ S.lv = 8; S.type = S.type === 'ori' ? 'rot' : 'ori'; } }
+    lvShow(); return;
+  }
   if (state === 'ready' && R){ initAudio(); showIntro(); return; }   // 오늘 훈련: 십자가·수평 맞춘 뒤 → 할 일 안내
   if (state === 'intro'){
     initAudio();
@@ -901,6 +930,10 @@ function update(){
   const dt = Math.min(1000, now - (lastNow || now)); lastNow = now;
   if (R && !isTest(cfg.mode) && ['fix','stim','post','resp','fb','iti'].includes(state) && !(state === 'resp' && el > 10000)) rtAdd(cfg.mode, dt/1000);   // 답을 10초 넘게 안 누르면 시간에서 뺌
   if (state === 'break'){ const left = Math.ceil((R.breakEnd - now)/1000); if (left !== R.breakShown){ R.breakShown = left; breakText(left); } if (left <= 0) nextBlock(); return; }
+  if (state === 'lvshow'){
+    if (S.type === 'rot'){ const w = 2*Math.PI*cfg.tf*((now - S.t0)/1000); uniforms.uPh1.value = S.p1 + w; uniforms.uPh2.value = S.p2 + w; }
+    return;
+  }
   if (state === 'fix'){
     if (cfg.headCheck){
       const off = headDev() > 4;
@@ -1084,6 +1117,26 @@ function beginBlock(){
   if (xrSession && cfg.lock === 'world') worldLock();
   newTrial();
 }
+// 끝 화면: 오늘 한 것, 오늘 최고 단계, 안쪽으로 전진한 곳, 처음 도달한 단계
+const dayOf = iso => { const d = new Date(Date.parse(iso) - 4*3600e3); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+function rtSummary(){
+  const today = todayStr(), hist = store.get('pv_hist', []);
+  const modes = cfg.rtOrder.split(',');
+  const rows = [['오늘 훈련 끝! 수고했어요', 1.15, true],
+    [modes.map(m => `${NAME_M[m]} ${Math.round(rtGoal(m)/60)}분 ${rtLeft(m) <= 5 ? '✓' : ''}`).join(' · '), 0.9]];
+  const best = {}, prevBest = {}, dep = {}, prevDep = {};
+  for (const r of hist.slice().reverse()){   // 오래된 것부터
+    const t = dayOf(r.d) === today, k = `${r.m}|${r.loc}`;
+    if (t){ best[r.m] = Math.max(best[r.m]||0, r.lvBest||0); if (r.depth != null) dep[k] = r.depth; }
+    else if (dayOf(r.d) < today){ prevBest[r.m] = Math.max(prevBest[r.m]||0, r.lvBest||0); if (r.depth != null) prevDep[k] = r.depth; }
+  }
+  const bl = modes.filter(m => best[m]).map(m => `${NAME_M[m]} ${best[m]}단계`);
+  if (bl.length) rows.push([`오늘 최고: ${bl.join(' · ')}`, 0.9]);
+  for (const k in dep){ const d = dep[k] - (prevDep[k] ?? 0); if (d >= 1){ const [m, l] = k.split('|'); rows.push([`▲ ${NAME_M[m]} ${fmtLoc(l.split(',').map(Number))} 안쪽으로 ${Math.floor(d)}도 전진!`, 0.9, true, '#14421f']); } }
+  for (const m of modes) if (best[m] && prevBest[m] && best[m] > prevBest[m]) rows.push([`★ ${NAME_M[m]} ${best[m]}단계 처음 도달!`, 0.9, true, '#5a3d00']);
+  rows.push([cfg.hands === 'two' ? '버튼을 누르면 나가요' : '검지 = 나가기', 0.8]);
+  return rows;
+}
 function testDone(){
   save(); playFb('up');
   const ok = autoSelect();
@@ -1095,7 +1148,7 @@ function blockDone(){
   save(); rtSave();
   oClear(); uniforms.uA1.value = uniforms.uA2.value = 0;
   if (R.i + 1 >= R.queue.length){
-    drawText(['오늘 훈련 끝!', '수고했어요', '버튼을 누르면 나가요']); playFb('up');
+    drawIntro(rtSummary()); playFb('up');
     state = 'done'; R.allDone = true; return;
   }
   playFb('up');
@@ -1212,7 +1265,7 @@ function pollOneHand(src, gp, now){
       return;
     }
     if (down && !h.down){ h.down = true; h.t = now; h.used = false;
-      if (['ready','intro','paused','break','done','fovshow'].includes(state) || isTest(cfg.mode)){ h.used = true; press(short); } }   // 시작·쉬기 화면과 검사는 누르는 즉시
+      if (['ready','intro','paused','break','done','fovshow','lvshow'].includes(state) || isTest(cfg.mode)){ h.used = true; press(short); } }   // 시작·쉬기 화면과 검사는 누르는 즉시
     else if (down && !h.used && now - h.t >= HOLD_MS){ h.used = true; buzz(gp); press(long); }
     else if (!down && h.down){ if (!h.used) press(short); h.down = false; }
   });
@@ -1250,7 +1303,7 @@ function pollButtons(){
     const a = !!(gp.buttons[4] && gp.buttons[4].pressed), b = !!(gp.buttons[5] && gp.buttons[5].pressed);
     const st = !!(gp.buttons[3] && gp.buttons[3].pressed);
     const prev = btnPrev.get(src) || [false,false,false];
-    if (st && !prev[2]){ if (state === 'paused') press('same'); else pause(); }
+    if (st && !prev[2]){ if (state === 'paused') press('same'); else if (state === 'lvshow' || state === 'fovshow') finish(); else pause(); }
     // A(왼손은 X): 답 버튼으로 안 씀. 0.8초 꾹 = 화면을 지금 보는 쪽에 다시 맞춤 (언제든). B는 아무 일도 안 함
     if (a && !prev[0]) aHold.set(src, { t: now, used: false });
     else if (a){ const h = aHold.get(src); if (h && !h.used && now - h.t >= RECENTER_MS){ h.used = true; if (recenter()) buzz(gp); } }
