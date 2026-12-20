@@ -86,7 +86,6 @@ button{font:inherit;border:0;border-radius:12px;padding:13px 14px;cursor:pointer
       <label class="row">순서<select id="rtOrder"><option value="ori,rot">방향 → 회전</option><option value="rot,ori">회전 → 방향</option><option value="ori">방향만</option><option value="rot">회전만</option></select></label>
       <label class="row">방향 훈련 (분)<input type="number" id="rtOri" min="1" max="60" step="1"></label>
       <label class="row">회전 훈련 (분)<input type="number" id="rtRot" min="1" max="60" step="1"></label>
-      <label class="row">사이 쉬는 시간 (초)<input type="number" id="rtBreak" min="0" max="600" step="10"></label>
     </details>
   </div>
   <p class="sub">처음엔 <b>경계 찾기 검사</b>로 어디까지 보이는지 지도를 만들고, 지도에서 훈련할 곳을 고른 다음 <b>회전</b> 또는 <b>방향</b> 훈련을 하세요.</p>
@@ -237,7 +236,7 @@ let mapRes = store.get('pv_map', null);      // {date, pts:{k:[seen,shown]}, fa,
 function fillForm(){
   for (const k of NUM) $(k).value = cfg[k];
   for (const k of CHK) $(k).checked = cfg[k];
-  $('ori').value = cfg.ori; $('mode').value = cfg.mode; $('shape').value = cfg.shape; $('bonusR').value = String(cfg.bonusR); $('rtOrder').value = cfg.rtOrder; $('rtOri').value = cfg.rtOri; $('rtRot').value = cfg.rtRot; $('rtBreak').value = cfg.rtBreak; $('otherR').value = String(cfg.otherR); $('adaptLv').value = String(cfg.adaptLv); lvUI(); $('lock').value = cfg.lock; $('hands').value = cfg.hands;
+  $('ori').value = cfg.ori; $('mode').value = cfg.mode; $('shape').value = cfg.shape; $('bonusR').value = String(cfg.bonusR); $('rtOrder').value = cfg.rtOrder; $('rtOri').value = cfg.rtOri; $('rtRot').value = cfg.rtRot; $('otherR').value = String(cfg.otherR); $('adaptLv').value = String(cfg.adaptLv); lvUI(); $('lock').value = cfg.lock; $('hands').value = cfg.hands;
   curMode = cfg.mode; loadBars(curMode);
   modeUI(); drawMap(); checkPos(); sizeUI();
 }
@@ -283,7 +282,7 @@ function readForm(){
   cfg.trials = Math.max(10, Math.round(cfg.trials));
   cfg.startC = Math.min(100, Math.max(0.5, cfg.startC));
   cfg.panelDeg = Math.min(100, Math.max(40, cfg.panelDeg));
-  cfg.ori = $('ori').value; cfg.mode = $('mode').value; cfg.shape = $('shape').value; cfg.bonusR = parseFloat($('bonusR').value) || 0; cfg.rtOrder = $('rtOrder').value; cfg.rtOri = Math.max(1, parseFloat($('rtOri').value) || 15); cfg.rtRot = Math.max(1, parseFloat($('rtRot').value) || 15); cfg.rtBreak = Math.max(0, parseFloat($('rtBreak').value) || 0); cfg.otherR = parseFloat($('otherR').value) || 0; cfg.adaptLv = parseInt($('adaptLv').value) || 7; cfg.lock = $('lock').value; cfg.hands = $('hands').value;
+  cfg.ori = $('ori').value; cfg.mode = $('mode').value; cfg.shape = $('shape').value; cfg.bonusR = parseFloat($('bonusR').value) || 0; cfg.rtOrder = $('rtOrder').value; cfg.rtOri = Math.max(1, parseFloat($('rtOri').value) || 15); cfg.rtRot = Math.max(1, parseFloat($('rtRot').value) || 15); cfg.otherR = parseFloat($('otherR').value) || 0; cfg.adaptLv = parseInt($('adaptLv').value) || 7; cfg.lock = $('lock').value; cfg.hands = $('hands').value;
   store.set('pv_cfg10', cfg);
 }
 function locations(){
@@ -443,16 +442,22 @@ function toggleSel(k){
 $('btnClear').onclick = () => { sel = []; store.set('pv_sel', sel); drawMap(); checkPos(); };
 $('btnAuto').onclick = () => {
   if (!mapRes && !fineRes){ $('mapInfo').textContent = '먼저 경계 찾기 검사를 해 주세요.'; return; }
+  autoSelect();
+  if (!sel.length) $('mapInfo').textContent = '경계로 보이는 점을 찾지 못했어요. 지도를 보고 직접 골라 주세요.';
+};
+// 경계 자동 선택: 검사 결과에서 경계 점 2곳 (오늘 훈련에서 검사 끝나면 자동으로도 부름)
+function autoSelect(){
   // 후보: 안 보이거나 가끔 보이는 점. 줄무늬 네모가 보이는 점을 가장 적게 덮는 곳 → 그다음 중심에 가까운 곳
   const pts = allPts();
   const step = fineRes ? FINE_STEP : 6;
   const isSeen = (x,y) => pts.some(([a,b,st]) => st === 'seen' && Math.hypot(a-x,b-y) <= step*1.5 + 0.01);
   const cand = pts.filter(([x,y,st]) => st === 'partial' || (st === 'unseen' && isSeen(x,y)));
   cand.sort((a,b) => overlapSeen(a,pts) - overlapSeen(b,pts) || Math.hypot(a[0],a[1]) - Math.hypot(b[0],b[1]));
+  if (!cand.length) return false;
   sel = cand.slice(0,2).map(([x,y]) => key(x,y));
   store.set('pv_sel', sel); drawMap(); checkPos();
-  if (!sel.length) $('mapInfo').textContent = '경계로 보이는 점을 찾지 못했어요. 지도를 보고 직접 골라 주세요.';
-};
+  return true;
+}
 ['borderX','borderY','borderDiam','fovMax'].forEach(k => $(k).addEventListener('input', drawMap));
 ['autoSize','adapt','noSpill'].forEach(k => $(k).addEventListener('change', drawMap));
 
@@ -840,6 +845,13 @@ function newTrial(){
 }
 function press(ans){
   if (state === 'fovshow'){ finish(); return; }
+  if (state === 'ready' && R){ initAudio(); showIntro(); return; }   // 오늘 훈련: 십자가·수평 맞춘 뒤 → 할 일 안내
+  if (state === 'intro'){
+    initAudio();
+    if (ans === 'diff' && R.queue[R.i] === 'map' && R.testNeed === 'due'){ R.i++; if (R.i >= R.queue.length){ finish(); return; } showIntro('검사는 다음에 해요'); return; }
+    if (ans === 'same') beginBlock();
+    return;
+  }
   if (state === 'ready'){ initAudio(); if (xrSession && cfg.lock === 'world') worldLock(); newTrial(); return; }
   if (state === 'done'){ finish(); return; }
   if (state === 'paused'){ initAudio(); newTrial(); return; }
@@ -887,7 +899,7 @@ let lastNow = 0;
 function update(){
   const now = performance.now(), el = now - t0;
   const dt = Math.min(1000, now - (lastNow || now)); lastNow = now;
-  if (R && ['fix','stim','post','resp','fb','iti'].includes(state) && !(state === 'resp' && el > 10000)) rtAdd(cfg.mode, dt/1000);   // 답을 10초 넘게 안 누르면 시간에서 뺌
+  if (R && !isTest(cfg.mode) && ['fix','stim','post','resp','fb','iti'].includes(state) && !(state === 'resp' && el > 10000)) rtAdd(cfg.mode, dt/1000);   // 답을 10초 넘게 안 누르면 시간에서 뺌
   if (state === 'break'){ const left = Math.ceil((R.breakEnd - now)/1000); if (left !== R.breakShown){ R.breakShown = left; breakText(left); } if (left <= 0) nextBlock(); return; }
   if (state === 'fix'){
     if (cfg.headCheck){
@@ -918,7 +930,7 @@ function update(){
       uniforms.uFbA.value = 0;
       const doneN = isTest(cfg.mode) ? S.i : S.n;
       if (!isTest(cfg.mode) && S.n && S.n % 10 === 0) save();   // 10문제마다 저장 (갑자기 나가도 남게)
-      if (R && rtLeft(cfg.mode) <= 0) blockDone(); else if (doneN >= total()) showDone(); else if (isTest(cfg.mode)) newTrial(); else { state = 'iti'; t0 = now; if (S.msg){ drawText([S.msg]); if (S.up) playFb('up'); S.msg = ''; S.up = false; } }
+      if (R && !isTest(cfg.mode) && rtLeft(cfg.mode) <= 0) blockDone(); else if (doneN >= total()) (R && isTest(cfg.mode) ? testDone() : showDone()); else if (isTest(cfg.mode)) newTrial(); else { state = 'iti'; t0 = now; if (S.msg){ drawText([S.msg]); if (S.up) playFb('up'); S.msg = ''; S.up = false; } }
     }
   }
 }
@@ -1002,7 +1014,7 @@ function loop(){
 
 // ---------- 오늘 훈련 (한 번 누르면 차례로) ----------
 let R = null;   // { queue:['ori','rot'], i, breakEnd }
-const NAME_M = { rot:'회전', ori:'방향' };
+const NAME_M = { rot:'회전', ori:'가로세로', map:'경계 찾기 검사' };
 const todayStr = () => { const d = new Date(Date.now() - 4*3600e3); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };   // 새벽 4시까지는 전날로
 function dayRec(){ const r = store.get('pv_day', null); return r && r.date === todayStr() ? r : { date: todayStr(), sec: { ori:0, rot:0 } }; }
 let dayCache = null;
@@ -1019,6 +1031,8 @@ function renderToday(){
     const g = rtGoal(m), d = Math.min(g, dayCache.sec[m]||0);
     return `<div class="tdRow"><span>${NAME_M[m]}</span><div class="tdBar"><i style="width:${(d/g*100).toFixed(1)}%"></i></div><span class="r">${d >= g - 5 ? '✓ 완료' : (d > 0 ? fmtMin(g-d) + ' 남음' : g/60 + '분')}</span></div>`;
   }).join('');
+  const need = testNeed();
+  if (need) $('tdBars').insertAdjacentHTML('afterbegin', `<div class="tdRow"><span>검사</span><span style="font-size:13px">${need === 'none' ? '처음 한 번 경계 찾기 검사부터 해요' : '2주 지나서 경계 찾기 검사부터 해요'}</span><span class="r">약 ${testMin()}분</span></div>`);
   const q = rtQueue(), started = cfg.rtOrder.split(',').some(m => (dayCache.sec[m]||0) > 5);
   $('btnToday').textContent = !q.length ? '오늘 훈련 완료 ✓ (더 하기)' : started ? `이어서 하기 · ${NAME_M[q[0]]} ${fmtMin(rtLeft(q[0]))} 남음` : '오늘 훈련 시작';
 }
@@ -1026,8 +1040,56 @@ function rtStart(){
   readForm(); dayCache = dayRec();
   let q = rtQueue();
   if (!q.length){ for (const m of cfg.rtOrder.split(',')) dayCache.sec[m] = 0; rtSave(); q = rtQueue(); }   // 다 했으면 한 번 더
-  R = { queue: q, i: 0 };
-  cfg.mode = q[0];
+  const need = testNeed();
+  R = { queue: need ? ['map', ...q] : q, i: 0, testNeed: need };
+  cfg.mode = R.queue[0];
+}
+// 경계 찾기 검사가 필요한지: 한 번도 안 했거나, 마지막 검사 후 14일 지남
+function testNeed(){
+  const maps = allTests().filter(t => t.kind === 'map');
+  if (!maps.length) return 'none';
+  return Date.now() - Date.parse(maps[maps.length-1].date) >= 14*864e5 ? 'due' : null;
+}
+const testMin = () => Math.max(1, Math.round((GRID.filter(inFov).length*MAP_REPS + MAP_BLANKS) * 3 / 60));
+// 안내 화면: 할 일을 크게, 시간·방법은 그 아래, 시작 버튼 안내는 굵게
+function drawIntro(rows){   // rows: [text, sizeRatio, bold, color]
+  oClear();
+  const fs = degPx(2.2), c = N/2;
+  rows = rows.filter(r => r[0]);
+  const hs = rows.map(r => fs*r[1]*1.55), total = hs.reduce((a,b) => a+b, 0);
+  let y = c - total/2;
+  octx.textAlign = 'center'; octx.textBaseline = 'middle';
+  rows.forEach(([t, k, b, col], i) => { y += hs[i]/2; octx.fillStyle = col || '#1c1c1c'; octx.font = `${b ? 'bold ' : ''}${Math.round(fs*k)}px sans-serif`; octx.fillText(t, c, y); y += hs[i]/2; });
+  otex.needsUpdate = true;
+}
+// 단계마다 무엇을 하는지 보여 주고 검지를 누르면 시작
+function showIntro(head){
+  state = 'intro'; headLock();
+  uniforms.uA1.value = uniforms.uA2.value = 0; uniforms.uFbA.value = 0;
+  const m = R.queue[R.i], two = cfg.hands === 'two';
+  const go = two ? '시작하려면 왼손 트리거를 누르세요' : '시작하려면 검지 버튼을 누르세요';
+  if (m === 'map'){
+    drawIntro([[head || (R.testNeed === 'none' ? '검사 결과가 없어요' : '마지막 검사 후 2주가 지났어요'), 0.8], ['경계 찾기 검사를 시작합니다', 1.2, true], [`약 ${testMin()}분 걸려요`, 0.9],
+      [two ? '보이면 왼손 · 안 보이면 오른손' : '보이면 검지 · 안 보이면 중지', 0.75], [go, 0.95, true, '#14421f'],
+      [R.testNeed === 'due' ? (two ? '오늘은 건너뛰려면 오른손' : '오늘은 건너뛰려면 중지') : '', 0.7]]);
+  } else {
+    const left = rtLeft(m), started = (dayCache.sec[m]||0) > 5;
+    drawIntro([[head || '', 0.8], [`${NAME_M[m]} 훈련을 시작합니다`, 1.2, true], [started ? `남은 시간 ${fmtMin(left)}` : `${fmtMin(left)} 걸려요`, 0.9],
+      [two ? '같으면 왼손 · 다르면 오른손' : '같으면 검지 · 다르면 중지 (안 보였으면 길게)', 0.75], [go, 0.95, true, '#14421f']]);
+  }
+}
+function beginBlock(){
+  cfg.mode = R.queue[R.i];
+  startSession();
+  if (xrSession && cfg.lock === 'world') worldLock();
+  newTrial();
+}
+function testDone(){
+  save(); playFb('up');
+  const ok = autoSelect();
+  R.i++;
+  if (R.i >= R.queue.length){ drawText(['검사 끝!', ok ? '훈련 위치를 새로 정했어요' : '', '버튼을 누르면 나가요']); state = 'done'; R.allDone = true; return; }
+  showIntro(ok ? '검사 끝! 훈련 위치를 새로 정했어요' : '검사 끝!');
 }
 function blockDone(){
   save(); rtSave();
@@ -1037,8 +1099,8 @@ function blockDone(){
     state = 'done'; R.allDone = true; return;
   }
   playFb('up');
-  R.breakEnd = performance.now() + cfg.rtBreak*1000; R.breakShown = null;
-  state = 'break';
+  const prev = R.queue[R.i]; R.i++;
+  showIntro(`${NAME_M[prev]} 훈련 끝! 눈을 잠깐 쉬어요`);
 }
 function breakText(left){
   drawText([`${NAME_M[R.queue[R.i]]} 훈련 끝!`, `다음은 ${NAME_M[R.queue[R.i+1]]} 훈련`, '눈을 감고 쉬어요', left > 0 ? `${left}초 뒤 시작 · 버튼 누르면 바로` : '']);
@@ -1144,13 +1206,13 @@ function pollOneHand(src, gp, now){
   [[0, 'same', 'gsame'], [1, 'diff', 'gdiff']].forEach(([bi, short, long], j) => {
     const down = !!(gp.buttons[bi] && gp.buttons[bi].pressed), h = hs[j];
     // 시작·쉬는 화면의 검지: 누른 채로 스틱을 밀면 십자가 옮기기만, 스틱을 안 쓰고 떼면 시작/이어서
-    if (j === 0 && ADJ_STATES.includes(state) && !isTest(cfg.mode)){
+    if (j === 0 && ADJ_STATES.includes(state) && (!isTest(cfg.mode) || state === 'ready' || state === 'paused')){   // 오늘 훈련이 검사부터 시작해도 십자가 맞추기 가능
       if (down && !h.down){ h.down = true; h.adj = false; h.used = true; h.adjDown = true; }
       else if (!down && h.down){ h.down = false; if (h.adjDown && !h.adj) press(short); h.adjDown = false; }   // 이 화면에서 누른 검지만
       return;
     }
     if (down && !h.down){ h.down = true; h.t = now; h.used = false;
-      if (['ready','paused','break','done','fovshow'].includes(state) || isTest(cfg.mode)){ h.used = true; press(short); } }   // 시작·쉬기 화면과 검사는 누르는 즉시
+      if (['ready','intro','paused','break','done','fovshow'].includes(state) || isTest(cfg.mode)){ h.used = true; press(short); } }   // 시작·쉬기 화면과 검사는 누르는 즉시
     else if (down && !h.used && now - h.t >= HOLD_MS){ h.used = true; buzz(gp); press(long); }
     else if (!down && h.down){ if (!h.used) press(short); h.down = false; }
   });
@@ -1376,7 +1438,7 @@ function renderRecords(){
 $('recPick').addEventListener('change', renderRecords);
 
 fillForm(); renderHistory(); renderRecords(); renderToday();
-['rtOrder','rtOri','rtRot','rtBreak'].forEach(k => $(k).addEventListener('change', () => { readForm(); renderToday(); }));
+['rtOrder','rtOri','rtRot'].forEach(k => $(k).addEventListener('change', () => { readForm(); renderToday(); }));
 }
 </script>
 </body>
