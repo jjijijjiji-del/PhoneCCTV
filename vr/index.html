@@ -809,10 +809,11 @@ function startSession(){
   }
   const [a,b] = labels();
   const title = R ? `오늘 훈련 · ${R.queue.map(m => NAME_M[m]).join(' → ')}` : '';
-  // 헤드셋: '가운데'를 판단하지 않아도 되게 '눈 감았다 뜨기' 기준으로 안내
+  // 헤드셋: 십자가가 정면, 아래 선이 수평이 되게 헤드셋을 고쳐 쓰면 렌즈 중심이 눈앞에 와서 가장 선명함
+  // (검지 누른 채 스틱으로 십자가 옮기기는 안내하지 않는 숨은 기능: 도저히 안 맞을 때만)
   drawText(xrSession
-    ? [title, '눈을 감았다 뜨세요', `십자가가 바로 보이면 ${cfg.hands === 'two' ? '트리거' : '검지'}`, '아니면 검지 누른 채로 스틱으로 십자가를 눈앞으로',
-       cfg.hands === 'two' ? `왼손 = ${a} · 오른손 = ${b}` : `검지 = ${a} · 중지 = ${b}`, '훈련 중엔 십자가만 보세요', '아래 선이 수평으로 보이게 헤드셋을 바로 쓰세요']
+    ? [title, '십자가가 정면에 오고 아래 선이 수평이 되게', '헤드셋을 고쳐 쓰세요',
+       R ? '' : (cfg.hands === 'two' ? `왼손 = ${a} · 오른손 = ${b}` : `검지 = ${a} · 중지 = ${b}`), `다 됐으면 ${cfg.hands === 'two' ? '트리거' : '검지'}`]
     : [title, '준비되면 버튼을 누르세요', `${a} / ${b} 버튼`, '십자가만 보세요'], true);
   if (xrSession) drawLevel();
   $('bSame').textContent = a; $('bDiff').textContent = b;
@@ -1171,7 +1172,7 @@ function pause(){
   uniforms.uA1.value = uniforms.uA2.value = 0; uniforms.uFbA.value = 0;
   state = 'paused'; headLock();
   const left = R ? cfg.rtOrder.split(',').map(m => `${NAME_M[m]} ${fmtMin(rtLeft(m))}${rtLeft(m) > 0 ? ' 남음' : ''}`).join(' · ') : '';
-  drawText(['쉬는 중', left, '눈을 감았다 뜨세요', '십자가가 바로 보이면 검지 = 이어서 하기', '아니면 검지 누른 채로 스틱으로 십자가를 눈앞으로', isTest(cfg.mode) ? '중지 1초 꾹 = 나가기 (검사는 다음에 처음부터)' : '중지 1초 꾹 = 나가기 (저장돼요)', '다시 쓸 땐 아래 선이 수평인지 확인'].filter(Boolean), true);
+  drawText(['쉬는 중', left, '다시 쓸 땐 십자가가 정면, 아래 선이 수평이 되게', '검지 = 이어서 하기', isTest(cfg.mode) ? '중지 1초 꾹 = 나가기 (검사는 다음에 처음부터)' : '중지 1초 꾹 = 나가기 (저장돼요)'].filter(Boolean), true);
   drawLevel();
 }
 
