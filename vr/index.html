@@ -827,7 +827,8 @@ function startSession(){
 function total(){ return isTest(cfg.mode) ? S.list.length : R ? Infinity : cfg.trials; }
 function newTrial(){
   // 고정해 두고, 고개가 4도 넘게 벗어났을 때만 지금 머리 방향에 다시 맞춤 (조금 움직일 때마다 창이 옮겨 가지 않게)
-  if (xrSession && cfg.lock === 'trial' && (holder.parent !== scene || headDev() > 4)){ worldLock(); crossWarn = false; }
+  // 고개가 천천히 돌아가면 십자가가 옆으로 밀려 보이므로, 1.5도만 넘어도 다음 문제에서 정면으로 다시 맞춤 (문제 도중에는 안 움직임)
+  if (xrSession && cfg.lock === 'trial' && (holder.parent !== scene || headDev() > 1.5)){ worldLock(); crossWarn = false; }
   const fix = cfg.fixMs;
   if (isTest(cfg.mode)){
     const p = S.list[S.i];
