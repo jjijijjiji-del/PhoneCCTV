@@ -191,6 +191,10 @@ button{font:inherit;border:0;border-radius:12px;padding:13px 14px;cursor:pointer
     <div id="recCards"></div>
     <div id="recLog"></div>
     <details style="margin-top:8px"><summary class="hint">회차별 자세한 기록</summary><div id="history"></div></details>
+    <details style="margin-top:14px"><summary class="hint">기록 모두 지우기 (처음부터 새로 시작)</summary>
+      <p class="hint">검사 결과, 훈련 기록, 훈련 위치, 단계, 오늘 한 시간, 십자가 위치 보정을 지워요. 설정(컨트롤러·시간 등)은 그대로 둬요. 되돌릴 수 없어요.</p>
+      <button id="btnReset" style="background:#5a2626;color:#fff;border:0;border-radius:10px;padding:10px 14px;font-size:15px">기록 모두 지우기</button>
+    </details>
   </fieldset>
 </div>
 
@@ -1490,6 +1494,14 @@ function renderRecords(){
   $('recLog').innerHTML = log.length ? log.slice(0,15).map(e => `<div><span class="d">${md(e.d)}</span>▲ ${e.t}</div>`).join('') : '';
 }
 $('recPick').addEventListener('change', renderRecords);
+$('btnReset').onclick = () => {
+  if (!confirm('검사 결과와 훈련 기록을 모두 지울까요? 되돌릴 수 없어요.')) return;
+  const keys = [];
+  for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if (k && k.startsWith('pv_') && k !== 'pv_cfg10') keys.push(k); }
+  keys.forEach(k => localStorage.removeItem(k));
+  const c = store.get('pv_cfg10', {}); c.offY = 0; c.offP = 0; store.set('pv_cfg10', c);
+  location.reload();
+};
 
 fillForm(); renderHistory(); renderRecords(); renderToday();
 ['rtOrder','rtOri','rtRot'].forEach(k => $(k).addEventListener('change', () => { readForm(); renderToday(); }));
