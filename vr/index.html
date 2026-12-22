@@ -887,12 +887,13 @@ function press(ans){
   if (state === 'intro'){
     initAudio();
     if (ans === 'diff' && R.queue[R.i] === 'map' && R.testNeed === 'due'){ R.i++; if (R.i >= R.queue.length){ finish(); return; } showIntro('검사는 다음에 해요'); return; }
-    if (ans === 'same') beginBlock();
+    if (ans === 'same'){ if (xrSession) captureLock(); beginBlock(); }   // 안내 화면에서 검지 누른 자세가 기준 (쉬는 동안 자리를 옮겼어도)
     return;
   }
   if (state === 'ready'){ initAudio(); if (xrSession){ captureLock(); if (cfg.lock === 'world') restoreLock(); } newTrial(); return; }
   if (state === 'done'){ finish(); return; }
-  if (state === 'paused'){ initAudio(); newTrial(); return; }
+  // 쉬다가 자리를 옮겨도: 쉬는 화면에서 십자가 보고 검지 누른 그 자세가 새 기준
+  if (state === 'paused'){ initAudio(); if (xrSession){ captureLock(); if (cfg.lock === 'world') restoreLock(); } newTrial(); return; }
   if (state === 'break'){ nextBlock(); return; }
   if (state !== 'resp') return;
   if (isTest(cfg.mode)){
