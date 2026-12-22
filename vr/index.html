@@ -562,7 +562,8 @@ function worldLock(){
   // 지금 보고 있는 방향 그대로 그 자리에 고정
   camera.remove(holder); scene.add(holder);
   setOff(); holder.position.copy(camera.position); holder.quaternion.copy(camera.quaternion).multiply(offQ);
-  anchorQ.copy(camera.quaternion);
+  // 처음 자리 고정: 벗어남 기준을 옮겨 둔 십자가 방향으로. (다시 맞춤 방식은 기준이 십자가면 보정값만큼 늘 벗어나 계속 다시 맞추게 돼서 머리 방향 그대로)
+  anchorQ.copy(cfg.lock === 'world' ? holder.quaternion : camera.quaternion);
 }
 function headDev(){ return holder.parent === scene ? 2*Math.acos(Math.min(1, Math.abs(anchorQ.dot(camera.quaternion))))*180/Math.PI : 0; }
 
@@ -1254,7 +1255,7 @@ function restoreLock(){
   if (!lockSaved){ worldLock(); captureLock(); return; }
   camera.remove(holder); scene.add(holder);
   setOff(); holder.position.copy(lockSaved.pos); holder.quaternion.copy(lockSaved.q).multiply(offQ);
-  anchorQ.copy(lockSaved.q);
+  anchorQ.copy(holder.quaternion);   // 고개 벗어남 기준 = 옮겨 둔 십자가 방향
 }
 function recenter(){
   if (!xrSession || holder.parent !== scene) return false;
