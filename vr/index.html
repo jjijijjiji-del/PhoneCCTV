@@ -22,7 +22,7 @@ label.row input[type=checkbox]{width:22px;height:22px}
 #today{background:#18241b;border:1px solid #2f4a36;border-radius:14px;padding:12px;margin:10px 0 14px}
 .tdHead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
 .tdHead b{font-size:18px}.tdHead span{font-size:13px;color:var(--muted)}
-.tdRow{display:grid;grid-template-columns:44px 1fr auto;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.tdRow{display:grid;grid-template-columns:64px 1fr auto;gap:8px;align-items:center;font-size:14px;margin:6px 0}
 .tdBar{height:12px;border-radius:6px;background:#2a2f2b;overflow:hidden}
 .tdBar i{display:block;height:100%;background:#5fd38a;border-radius:6px}
 .tdRow .r{color:var(--muted);font-size:13px;min-width:70px;text-align:right}
@@ -81,16 +81,36 @@ button{font:inherit;border:0;border-radius:12px;padding:13px 14px;cursor:pointer
     <div class="tdHead"><b>오늘 훈련</b><span id="tdDate"></span></div>
     <div id="tdBars"></div>
     <button class="primary big" id="btnToday">오늘 훈련 시작</button>
-    <button id="btnTest" style="width:100%;margin-top:8px;padding:10px;border-radius:10px;border:1px dashed #6a7a6d;background:transparent;color:var(--muted);font-size:14px">테스트로 해 보기 (기록·진행도에 안 남아요)</button>
     <p class="hint" id="tdHint">한 번 누르면 정해 둔 훈련을 차례로 이어서 해요. 중간에 헤드셋을 벗거나 나가도 그때까지 한 게 저장되고, 다시 누르면 남은 것부터 이어서 해요.</p>
-    <details><summary class="hint">오늘 훈련 설정</summary>
-      <label class="row">순서<select id="rtOrder"><option value="ori,rot">방향 → 회전</option><option value="rot,ori">회전 → 방향</option><option value="ori">방향만</option><option value="rot">회전만</option></select></label>
-      <label class="row">방향 훈련 (분)<input type="number" id="rtOri" min="1" max="60" step="1"></label>
+  </div>
+
+
+  <fieldset id="recSet">
+    <legend>나아진 기록</legend>
+    <div id="recBadges" class="badges"></div>
+    <div class="cmpHead">
+      <span>처음 <b id="recFirstDate"></b></span>
+      <select id="recPick"></select>
+    </div>
+    <div class="cmp">
+      <div class="hmap"><svg id="recA" viewBox="-31 -31 62 62"></svg></div>
+      <div class="hmap"><svg id="recB" viewBox="-31 -31 62 62"></svg></div>
+    </div>
+    <div class="legend recLeg"><span><i style="background:#f4f4f2"></i>보임</span><span><i style="background:#8d8d8d"></i>가끔</span><span><i style="background:#161616"></i>안 보임</span><span style="color:#7aa2ff">○ 훈련 위치</span><span style="color:#5fd38a">▲ 좋아짐</span><span style="color:#f0a35a">▼ 나빠짐</span></div>
+    <div id="recCards"></div>
+    <div id="recLog"></div>
+    <details style="margin-top:8px"><summary class="hint">회차별 자세한 기록</summary><div id="history"></div></details>
+  </fieldset>
+
+  <details id="guardian" style="margin:4px 0 14px">
+  <summary style="font-size:15px;color:var(--muted);padding:8px 0">보호자용 · 테스트, 직접 골라서 하기, 설정</summary>
+  <div style="padding-top:6px">
+    <button id="btnTest" style="width:100%;margin:4px 0 10px;padding:10px;border-radius:10px;border:1px dashed #6a7a6d;background:transparent;color:var(--muted);font-size:14px">테스트로 해 보기 (기록·진행도에 안 남아요)</button>
+    <details style="margin:6px 0 10px"><summary>오늘 훈련 설정 (순서·시간)</summary>
+      <label class="row">순서<select id="rtOrder"><option value="ori,rot">가로세로 → 회전</option><option value="rot,ori">회전 → 가로세로</option><option value="ori">가로세로만</option><option value="rot">회전만</option></select></label>
+      <label class="row">가로세로 훈련 (분)<input type="number" id="rtOri" min="1" max="60" step="1"></label>
       <label class="row">회전 훈련 (분)<input type="number" id="rtRot" min="1" max="60" step="1"></label>
     </details>
-  </div>
-  <p class="sub">처음엔 <b>경계 찾기 검사</b>로 어디까지 보이는지 지도를 만들고, 지도에서 훈련할 곳을 고른 다음 <b>회전</b> 또는 <b>방향</b> 훈련을 하세요.</p>
-
   <fieldset>
     <legend>할 것</legend>
     <label class="row">종류<select id="mode">
@@ -176,27 +196,12 @@ button{font:inherit;border:0;border-radius:12px;padding:13px 14px;cursor:pointer
   </div>
   <div id="xrMsg"></div>
   <p class="hint" id="ctlHint"></p>
-
-  <fieldset id="recSet">
-    <legend>나아진 기록</legend>
-    <div id="recBadges" class="badges"></div>
-    <div class="cmpHead">
-      <span>처음 <b id="recFirstDate"></b></span>
-      <select id="recPick"></select>
-    </div>
-    <div class="cmp">
-      <div class="hmap"><svg id="recA" viewBox="-31 -31 62 62"></svg></div>
-      <div class="hmap"><svg id="recB" viewBox="-31 -31 62 62"></svg></div>
-    </div>
-    <div class="legend recLeg"><span><i style="background:#f4f4f2"></i>보임</span><span><i style="background:#8d8d8d"></i>가끔</span><span><i style="background:#161616"></i>안 보임</span><span style="color:#7aa2ff">○ 훈련 위치</span><span style="color:#5fd38a">▲ 좋아짐</span><span style="color:#f0a35a">▼ 나빠짐</span></div>
-    <div id="recCards"></div>
-    <div id="recLog"></div>
-    <details style="margin-top:8px"><summary class="hint">회차별 자세한 기록</summary><div id="history"></div></details>
-    <details style="margin-top:14px"><summary class="hint">기록 모두 지우기 (처음부터 새로 시작)</summary>
+    <details style="margin:10px 0"><summary>기록 모두 지우기 (처음부터 새로 시작)</summary>
       <p class="hint">검사 결과, 훈련 기록, 훈련 위치, 단계, 오늘 한 시간, 십자가 위치 보정을 지워요. 설정(컨트롤러·시간 등)은 그대로 둬요. 되돌릴 수 없어요.</p>
       <button id="btnReset" style="background:#5a2626;color:#fff;border:0;border-radius:10px;padding:10px 14px;font-size:15px">기록 모두 지우기</button>
     </details>
-  </fieldset>
+  </div>
+  </details>
 </div>
 
 <div id="run">
