@@ -879,7 +879,7 @@ function press(ans){
     else { if (--S.lv < 1){ S.lv = 8; S.type = S.type === 'ori' ? 'rot' : 'ori'; } }
     lvShow(); return;
   }
-  if (state === 'ready' && R){ initAudio(); showIntro(); return; }   // 오늘 훈련: 십자가·수평 맞춘 뒤 → 할 일 안내
+  if (state === 'ready' && R){ if (ans !== 'same') return; initAudio(); showIntro(); return; }   // 검지(왼손 트리거)로만 넘어감   // 오늘 훈련: 십자가·수평 맞춘 뒤 → 할 일 안내
   if (state === 'intro'){
     initAudio();
     if (ans === 'diff' && R.queue[R.i] === 'map' && R.testNeed === 'due'){ R.i++; if (R.i >= R.queue.length){ finish(); return; } showIntro('검사는 다음에 해요'); return; }
@@ -1109,7 +1109,7 @@ function showIntro(head){
   if (m === 'map'){
     drawIntro([[head || (R.testNeed === 'none' ? '검사 결과가 없어요' : '마지막 검사 후 2주가 지났어요'), 0.8], ['경계 찾기 검사를 시작합니다', 1.2, true], [`약 ${testMin()}분 걸려요`, 0.9],
       [two ? '보이면 왼손 · 안 보이면 오른손' : '보이면 검지 · 안 보이면 중지', 0.75], [go, 0.95, true, '#14421f'],
-      [R.testNeed === 'due' ? (two ? '오늘은 건너뛰려면 오른손' : '오늘은 건너뛰려면 중지') : '', 0.7]]);
+      [R.testNeed === 'due' ? (two ? '오늘은 건너뛰려면 오른손' : '오늘은 건너뛰려면 중지 1초 꾹') : '', 0.7]]);
   } else {
     const left = rtLeft(m), started = (dayCache.sec[m]||0) > 5;
     drawIntro([[head || '', 0.8], [`${NAME_M[m]} 훈련을 시작합니다`, 1.2, true], [started ? `남은 시간 ${fmtMin(left)}` : `${fmtMin(left)} 걸려요`, 0.9],
@@ -1259,14 +1259,23 @@ function pollPaused(src, gp, now){
   else if (g && !h.fired && now - h.t >= 1000){ h.fired = true; buzz(gp); finish(); }
   else if (!g && h.down){ h.down = false; if (!h.fired && state === 'paused') press('same'); }
 }
+// 손가락만 올려 둔 걸 누른 걸로 치지 않게: 검지는 60%, 중지는 80% 넘게 눌렀을 때만
+const btnDown = (gp, i) => { const b = gp.buttons[i]; if (!b) return false; return typeof b.value === 'number' && b.value > 0 ? b.value >= (i === 1 ? 0.8 : 0.6) : !!b.pressed; };
 function pollOneHand(src, gp, now){
   const hs = holdSt.get(src) || holdSt.set(src, [{}, {}]).get(src);
   [[0, 'same', 'gsame'], [1, 'diff', 'gdiff']].forEach(([bi, short, long], j) => {
-    const down = !!(gp.buttons[bi] && gp.buttons[bi].pressed), h = hs[j];
+    const down = btnDown(gp, bi), h = hs[j];
     // 시작·쉬는 화면의 검지: 누른 채로 스틱을 밀면 십자가 옮기기만, 스틱을 안 쓰고 떼면 시작/이어서
     if (j === 0 && ADJ_STATES.includes(state) && (!isTest(cfg.mode) || state === 'ready' || state === 'paused')){   // 오늘 훈련이 검사부터 시작해도 십자가 맞추기 가능
       if (down && !h.down){ h.down = true; h.adj = false; h.used = true; h.adjDown = true; }
       else if (!down && h.down){ h.down = false; if (h.adjDown && !h.adj) press(short); h.adjDown = false; }   // 이 화면에서 누른 검지만
+      return;
+    }
+    // 중지는 컨트롤러를 쥐기만 해도 눌리기 쉬워서, 시작·안내 화면에서는 넘어가지 않게 (안내 화면의 검사 건너뛰기만 1초 꾹)
+    if (j === 1 && (state === 'ready' || state === 'intro')){
+      if (down && !h.down){ h.down = true; h.t = now; h.used = false; }
+      else if (down && !h.used && state === 'intro' && now - h.t >= 1000){ h.used = true; buzz(gp); press('diff'); }
+      else if (!down) h.down = false;
       return;
     }
     if (down && !h.down){ h.down = true; h.t = now; h.used = false;
