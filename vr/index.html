@@ -161,8 +161,8 @@ button{font:inherit;border:0;border-radius:12px;padding:13px 14px;cursor:pointer
     <label class="row">헤드셋에서 보이는 최대 각도<input type="number" id="fovMax" step="1" min="15" max="50"></label>
     <p class="hint">"기기 시야 확인"에서 십자가를 본 채로 끝까지 보인 고리 숫자를 넣어 주세요. 그보다 바깥 검사 점은 빼고 검사해요. 안경을 쓰면 보이는 범위가 줄 수 있으니 훈련 때와 같은 상태로 확인하세요.</p>
     <label class="row">컨트롤러<select id="hands"><option value="one">한 손 (검지·중지)</option><option value="two">양손 (왼손 = 같음, 오른손 = 다름)</option></select></label>
-    <label class="row">화면 고정 방식<select id="lock"><option value="trial">고정, 많이 벗어나면 다시 맞춤 (추천)</option><option value="head">머리에 붙어서 따라옴</option><option value="world">시작할 때 한 번 고정 (예전)</option></select></label>
-    <p class="hint">고정, 많이 벗어나면 다시 맞춤: 창은 그 자리에 고정되어 있고, 고개가 4도 넘게 벗어난 채로 다음 문제가 시작될 때만 지금 머리 방향에 다시 맞춰요. 조금 움직일 때마다 창이 옮겨 가지 않고, 하다 보면 창이 점점 한쪽으로 가는 일도 없어요.<br>시작할 때 한 번 고정: 예전 프로그램 방식이에요.</p>
+    <label class="row">화면 고정 방식<select id="lock"><option value="world">처음 맞춘 자리에 고정 (추천)</option><option value="trial">고개를 따라 조금씩 다시 맞춤</option><option value="head">머리에 붙어서 따라옴</option></select></label>
+    <p class="hint">처음 맞춘 자리에 고정: 시작 화면에서 십자가를 맞추고 검지를 누른 그 자리에 끝날 때까지 고정돼요. 쉬었다 하거나 다음 훈련으로 넘어가도 같은 자리예요. 목을 풀어도 따라가지 않아요. 좌우가 틀어졌으면 메타 버튼을 꾹 누르거나 A 버튼 1초 꾹으로 다시 맞춰요.<br>고개를 따라 조금씩 다시 맞춤: 고개가 1.5도 넘게 돌아가면 다음 문제에서 정면으로 옮겨요.</p>
     <label class="row">고개 움직이면 멈추기<input type="checkbox" id="headCheck"></label>
     <p class="hint">켜면 십자가를 보는 동안 고개가 4도 넘게 움직였을 때 십자가가 빨개지고, 고개를 되돌릴 때까지 줄무늬를 보여주지 않아요. "머리에 붙어서 따라옴"에서는 동작하지 않아요.</p>
     <label class="row">소리<input type="checkbox" id="sound"></label>
@@ -230,10 +230,11 @@ const inFov = ([x,y]) => Math.hypot(x,y) + MAP_DIAM/2 <= (parseFloat(document.ge
 // ---------- 설정 ----------
 const DEF = { mode:'map', borderX:3, borderY:-9, borderDiam:5, centerDiam:1.5, ori:'v', tf:4, shape:'sq',
   borderBars:5, centerBars:4, oriBorderBars:4, oriCenterBars:4, barMix:true, stimMs:200, fixMs:1800, trials:80, startC:100,
-  resume:true, bonusR:0.2, otherR:0.05, rtOrder:'ori,rot', rtOri:15, rtRot:15, rtBreak:60, adapt:true, adaptC:5, adaptLv:7, levels:true, smooth:true, autoSize:true, noSpill:true, lock:'trial', hands:'one', offY:0, offP:0, headCheck:true, panelDeg:70, fovMax:30, sound:true };
+  resume:true, bonusR:0.2, otherR:0.05, rtOrder:'ori,rot', rtOri:15, rtRot:15, rtBreak:60, adapt:true, adaptC:5, adaptLv:7, levels:true, smooth:true, autoSize:true, noSpill:true, lock:'world', hands:'one', offY:0, offP:0, headCheck:true, panelDeg:70, fovMax:30, sound:true };
 const NUM = ['borderX','borderY','borderDiam','centerDiam','tf','borderBars','centerBars','adaptC','stimMs','fixMs','trials','startC','panelDeg','fovMax','offY','offP'];
 const CHK = ['resume','adapt','smooth','levels','sound','autoSize','headCheck','barMix','noSpill'];
 let cfg = Object.assign({}, DEF, store.get('pv_cfg10', {}));
+if (!cfg.lockMig){ cfg.lock = 'world'; cfg.lockMig = true; const c = store.get('pv_cfg10', {}); c.lock = 'world'; c.lockMig = true; store.set('pv_cfg10', c); }   // 2026-12-22: 처음 맞춘 자리 고정이 기본
 const SEL_MAX = 3;   // 주 위치는 3곳까지 (추천 1~2곳)
 let sel = store.get('pv_sel', []).slice(0, SEL_MAX);           // ["x,y", ...]
 let mapRes = store.get('pv_map', null);      // {date, pts:{k:[seen,shown]}, fa, blanks}
@@ -829,6 +830,7 @@ function newTrial(){
   // 고정해 두고, 고개가 4도 넘게 벗어났을 때만 지금 머리 방향에 다시 맞춤 (조금 움직일 때마다 창이 옮겨 가지 않게)
   // 고개가 천천히 돌아가면 십자가가 옆으로 밀려 보이므로, 1.5도만 넘어도 다음 문제에서 정면으로 다시 맞춤 (문제 도중에는 안 움직임)
   if (xrSession && cfg.lock === 'trial' && (holder.parent !== scene || headDev() > 1.5)){ worldLock(); crossWarn = false; }
+  if (xrSession && cfg.lock === 'world' && holder.parent !== scene){ restoreLock(); crossWarn = false; }   // 쉬었다 이어 할 때도 처음 자리
   const fix = cfg.fixMs;
   if (isTest(cfg.mode)){
     const p = S.list[S.i];
@@ -880,14 +882,14 @@ function press(ans){
     else { if (--S.lv < 1){ S.lv = 8; S.type = S.type === 'ori' ? 'rot' : 'ori'; } }
     lvShow(); return;
   }
-  if (state === 'ready' && R){ if (ans !== 'same') return; initAudio(); showIntro(); return; }   // 검지(왼손 트리거)로만 넘어감   // 오늘 훈련: 십자가·수평 맞춘 뒤 → 할 일 안내
+  if (state === 'ready' && R){ if (ans !== 'same') return; initAudio(); if (xrSession) captureLock(); showIntro(); return; }   // 검지(왼손 트리거)로만 넘어감   // 오늘 훈련: 십자가·수평 맞춘 뒤 → 할 일 안내
   if (state === 'intro'){
     initAudio();
     if (ans === 'diff' && R.queue[R.i] === 'map' && R.testNeed === 'due'){ R.i++; if (R.i >= R.queue.length){ finish(); return; } showIntro('검사는 다음에 해요'); return; }
     if (ans === 'same') beginBlock();
     return;
   }
-  if (state === 'ready'){ initAudio(); if (xrSession && cfg.lock === 'world') worldLock(); newTrial(); return; }
+  if (state === 'ready'){ initAudio(); if (xrSession){ captureLock(); if (cfg.lock === 'world') restoreLock(); } newTrial(); return; }
   if (state === 'done'){ finish(); return; }
   if (state === 'paused'){ initAudio(); newTrial(); return; }
   if (state === 'break'){ nextBlock(); return; }
@@ -1120,7 +1122,7 @@ function showIntro(head){
 function beginBlock(){
   cfg.mode = R.queue[R.i];
   startSession();
-  if (xrSession && cfg.lock === 'world') worldLock();
+  if (xrSession && cfg.lock === 'world') restoreLock();
   newTrial();
 }
 // 끝 화면: 오늘 한 것, 오늘 최고 단계, 안쪽으로 전진한 곳, 처음 도달한 단계
@@ -1245,9 +1247,18 @@ const ADJ_STATES = ['ready','paused','fovshow'];   // 십자가 옮기기가 되
 const HOLD_MS = 600, holdSt = new Map();
 const RECENTER_MS = 800, aHold = new Map();
 // 수동 정렬: 창이 공간에 고정된 동안(훈련 중) 지금 머리 방향에 창을 다시 맞춤. 십자가 보는 중이면 십자가 시간을 처음부터 다시 셈
+// 처음 십자가 맞춘 자세를 기억해 두고, 쉬었다 하거나 다음 훈련으로 넘어가도 그 자리에 다시 고정
+let lockSaved = null;
+function captureLock(){ lockSaved = { pos: camera.position.clone(), q: camera.quaternion.clone() }; }
+function restoreLock(){
+  if (!lockSaved){ worldLock(); captureLock(); return; }
+  camera.remove(holder); scene.add(holder);
+  setOff(); holder.position.copy(lockSaved.pos); holder.quaternion.copy(lockSaved.q).multiply(offQ);
+  anchorQ.copy(lockSaved.q);
+}
 function recenter(){
   if (!xrSession || holder.parent !== scene) return false;
-  worldLock(); crossWarn = false;
+  worldLock(); captureLock(); crossWarn = false;
   if (state === 'fix'){ drawCross(); t0 = performance.now(); }
   return true;
 }
