@@ -105,7 +105,7 @@ button{font:inherit;border:0;border-radius:12px;padding:13px 14px;cursor:pointer
   <details id="guardian" style="margin:4px 0 14px">
   <summary style="font-size:15px;color:var(--muted);padding:8px 0">보호자용 · 테스트, 직접 골라서 하기, 설정</summary>
   <div style="padding-top:6px">
-    <button id="btnTest" style="width:100%;margin:4px 0 10px;padding:10px;border-radius:10px;border:1px dashed #6a7a6d;background:transparent;color:var(--muted);font-size:14px">테스트로 해 보기 (기록·진행도에 안 남아요)</button>
+    <button id="btnTest" style="width:100%;margin:4px 0 10px;padding:10px;border-radius:10px;border:1px dashed #6a7a6d;background:transparent;color:var(--muted);font-size:14px">테스트: 오늘 훈련 흐름 전체 (기록 안 남음)</button>
     <button id="btnShare" style="width:100%;margin:0 0 10px;padding:10px;border-radius:10px;border:1px solid #44444a;background:#1e1e22;color:var(--fg);font-size:14px">기록 요약 복사 (Claude에 붙여 넣기용)</button>
     <div id="shareBox" style="display:none;background:#1a1a1e;border-radius:12px;padding:12px;margin-bottom:12px">
       <div class="hint" style="margin:0 0 8px">복사됐어요. <b>Claude 열기</b>를 눌러 이 대화를 열고 붙여 넣으세요 (입력칸을 길게 누르거나 Ctrl+V).</div>
@@ -203,6 +203,7 @@ button{font:inherit;border:0;border-radius:12px;padding:13px 14px;cursor:pointer
     <button class="primary" id="btnVR">VR로 시작</button>
     <button class="secondary" id="btnPreview">화면에서 해 보기</button>
   </div>
+  <button id="btnTestOne" style="width:100%;margin:2px 0 6px;padding:10px;border-radius:10px;border:1px dashed #6a7a6d;background:transparent;color:var(--muted);font-size:14px">테스트: 위에서 고른 것만 VR로 (기록 안 남음)</button>
   <div id="xrMsg"></div>
   <p class="hint" id="ctlHint"></p>
     <details style="margin:10px 0"><summary>기록 모두 지우기 (처음부터 새로 시작)</summary>
@@ -1134,12 +1135,12 @@ function showIntro(head){
   const m = R.queue[R.i], two = cfg.hands === 'two';
   const go = two ? '시작하려면 왼손 트리거를 누르세요' : '시작하려면 검지 버튼을 누르세요';
   if (m === 'map'){
-    drawIntro([[head || (R.testNeed === 'none' ? '검사 결과가 없어요' : '마지막 검사 후 2주가 지났어요'), 0.8], ['경계 찾기 검사를 시작합니다', 1.2, true], [`약 ${testMin()}분 걸려요`, 0.9],
+    drawIntro([[head || (R.sandbox ? '테스트 (기록 안 남음)' : R.testNeed === 'none' ? '검사 결과가 없어요' : '마지막 검사 후 2주가 지났어요'), 0.8], ['경계 찾기 검사를 시작합니다', 1.2, true], [`약 ${testMin()}분 걸려요`, 0.9],
       [two ? '보이면 왼손 · 안 보이면 오른손' : '보이면 검지 · 안 보이면 중지', 0.75], [go, 0.95, true, '#14421f'],
       [R.testNeed === 'due' ? (two ? '오늘은 건너뛰려면 오른손' : '오늘은 건너뛰려면 중지 1초 꾹') : '', 0.7]]);
   } else {
     const left = rtLeft(m), started = (dayCache.sec[m]||0) > 5;
-    drawIntro([[head || '', 0.8], [`${NAME_M[m]} 훈련을 시작합니다`, 1.2, true], [started ? `남은 시간 ${fmtMin(left)}` : `${fmtMin(left)} 걸려요`, 0.9],
+    drawIntro([[head || (R.sandbox ? '테스트 (기록 안 남음)' : ''), 0.8], [`${NAME_M[m]} 훈련을 시작합니다`, 1.2, true], [started ? `남은 시간 ${fmtMin(left)}` : `${fmtMin(left)} 걸려요`, 0.9],
       [two ? '같으면 왼손 · 다르면 오른손' : '같으면 검지 · 다르면 중지 (안 보였으면 길게)', 0.75], [go, 0.95, true, '#14421f']]);
   }
 }
@@ -1222,6 +1223,22 @@ $('btnTest').onclick = async () => {
   R.queue = ['map', ...cfg.rtOrder.split(',')]; R.i = 0; R.testNeed = 'due'; R.sandbox = true;   // 검사는 중지 1초 꾹으로 건너뛸 수 있게
   cfg.mode = R.queue[0];
   runRoutine();
+};
+// 위에서 고른 것만 테스트: 기록·진행도에 안 남음
+$('btnTestOne').onclick = async () => {
+  SANDBOX = true;
+  readForm();
+  const m = cfg.mode;
+  if (m === 'rot' || m === 'ori' || m === 'map'){   // 오늘 훈련과 같은 안내 화면으로 그것 하나만
+    rtStart();
+    dayCache = { date: todayStr(), sec: { ori:0, rot:0 } };
+    R.queue = [m]; R.i = 0; R.testNeed = 'sandbox'; R.sandbox = true;
+    cfg.mode = m;
+    return runRoutine();
+  }
+  applyCfg();   // 정밀 검사, 단계 밝기 보기, 시야 확인 등은 그대로
+  if (navigator.xr && await navigator.xr.isSessionSupported('immersive-vr').catch(() => false)) return enterVR($('xrMsg'));
+  $('btnPreview').onclick();
 };
 async function runRoutine(){
   applyCfg();
