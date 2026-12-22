@@ -1052,6 +1052,8 @@ const FRAME_STATES = new Set(['ready','paused','break']);
 function loop(){
   if (renderer.xr.isPresenting){ renderer.xr.updateCamera(camera); pollButtons(); }
   update();
+  // 방향은 고정, 거리는 항상 1m: 몸을 앞뒤로 움직여도 크기·각도가 변하지 않게 창이 머리 위치를 따라옴
+  if (renderer.xr.isPresenting && holder.parent === scene) holder.position.copy(camera.position);
   uniforms.uOut.value = FRAME_STATES.has(state) ? 0.22 : uniforms.uGray.value;
   renderer.render(scene, camera);
 }
