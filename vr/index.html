@@ -1126,9 +1126,7 @@ function beginBlock(){
   cfg.mode = R.queue[R.i];
   startSession();
   if (xrSession && cfg.lock === 'world') restoreLock();
-  // 시작이 확실히 보이게: "시작!" + 소리, 1초 뒤 첫 문제
-  drawIntro([[isTest(cfg.mode) ? '검사 시작!' : `${NAME_M[cfg.mode]} 훈련 시작!`, 1.5, true]]); playFb('up');
-  state = 'starting'; t0 = performance.now();
+  newTrial();
 }
 // 끝 화면: 오늘 한 것, 오늘 최고 단계, 안쪽으로 전진한 곳, 처음 도달한 단계
 const dayOf = iso => { const d = new Date(Date.parse(iso) - 4*3600e3); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
