@@ -1500,8 +1500,10 @@ $('btnReset').onclick = () => {
   for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if (k && k.startsWith('pv_') && k !== 'pv_cfg10') keys.push(k); }
   keys.forEach(k => localStorage.removeItem(k));
   const c = store.get('pv_cfg10', {}); c.offY = 0; c.offP = 0; store.set('pv_cfg10', c);
-  location.reload();
+  location.replace(location.pathname);
 };
+// 주소 끝에 ?reset 을 붙여 열면 바로 지우기 확인 창
+if (/[?&]reset\b/.test(location.search)) setTimeout(() => $('btnReset').click(), 300);
 
 fillForm(); renderHistory(); renderRecords(); renderToday();
 ['rtOrder','rtOri','rtRot'].forEach(k => $(k).addEventListener('change', () => { readForm(); renderToday(); }));
